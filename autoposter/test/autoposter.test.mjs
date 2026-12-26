@@ -75,6 +75,7 @@ test('caption: credits the source with a clean link', () => {
 
 test('card: finds the country and renders a JPEG', async () => {
   assert.equal(findCountry('South Sudan peace talks resume').properties.name, 'S. Sudan');
+  assert.equal(findCountry('Dozens of Chadian soldiers killed').properties.name, 'Chad');
   assert.equal(findCountry('Georgia votes in state runoff'), null);
   const jpg = await renderCard({ headline: good.headline, story, brand: 'Test' });
   assert.equal(jpg.subarray(0, 2).toString('hex'), 'ffd8');

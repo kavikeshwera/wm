@@ -27,12 +27,13 @@ const ALIASES = {
   Norway: 'Norway|Norwegian|Oslo', Hungary: 'Hungary|Hungarian|Budapest', Romania: 'Romania|Romanian', Serbia: 'Serbia|Serbian|Belgrade',
   Canada: 'Canada|Canadian|Canadians|Ottawa|Toronto', Mexico: 'Mexico|Mexican', Cuba: 'Cuba|Cuban|Havana', Haiti: 'Haiti|Haitian',
   Venezuela: 'Venezuela|Venezuelan|Caracas|Maduro', Colombia: 'Colombia|Colombian|Bogota', Brazil: 'Brazil|Brazilian|Lula', Argentina: 'Argentina|Argentine|Milei',
-  Chile: 'Chile|Chilean', Peru: 'Peru|Peruvian', Nigeria: 'Nigeria|Nigerian|Abuja|Lagos', Kenya: 'Kenya|Kenyan|Nairobi', Ethiopia: 'Ethiopia|Ethiopian',
+  Chile: 'Chile|Chilean', Peru: 'Peru|Peruvian', Nigeria: 'Boko Haram|Nigeria|Nigerian|Abuja|Lagos', Kenya: 'Kenya|Kenyan|Nairobi', Ethiopia: 'Ethiopia|Ethiopian',
   Somalia: 'Somalia|Somali|Mogadishu', Sudan: 'Sudan|Sudanese|Khartoum|Darfur', 'S. Sudan': 'South Sudan|South Sudanese', 'South Africa': 'South Africa|South African',
   'Dem. Rep. Congo': 'DR Congo|DRC|Congo|Congolese|Kinshasa', Uganda: 'Uganda|Ugandan', Libya: 'Libya|Libyan',
   // Georgia and Jordan are also a US state and a common surname, so only unambiguous words count.
   Georgia: 'Georgian|Tbilisi', Jordan: 'Jordanian|Amman',
-  Mali: 'Mali|Malian', Niger: 'Niger',
+  Mali: 'Mali|Malian', Chad: 'Chad|Chadian|Chadians', Cameroon: 'Cameroon|Cameroonian', Ghana: 'Ghana|Ghanaian', Morocco: 'Morocco|Moroccan', Algeria: 'Algeria|Algerian', Tunisia: 'Tunisia|Tunisian',
+  Ecuador: 'Ecuador|Ecuadorian', Finland: 'Finland|Finnish', Ireland: 'Ireland|Irish', Belgium: 'Belgium|Belgian', Austria: 'Austria|Austrian', Portugal: 'Portugal|Portuguese', Niger: 'Niger',
 };
 const patterns = countries.map((c) => {
   const name = c.properties.name;
