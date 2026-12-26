@@ -70,7 +70,16 @@ export function parseFeed(xml, feed, group) {
   return items;
 }
 
+// Google News answers 429 to bursts, so its feeds are read one at a time.
+let googleQueue = Promise.resolve();
+function googleTurn() {
+  const turn = googleQueue;
+  googleQueue = turn.then(() => new Promise((done) => { setTimeout(done, 1200); }));
+  return turn;
+}
+
 async function fetchOne(feed, group) {
+  if (feed.url.startsWith('https://news.google.com/')) await googleTurn();
   const res = await fetch(feed.url, {
     headers: { 'User-Agent': UA, Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' },
     signal: AbortSignal.timeout(15_000),

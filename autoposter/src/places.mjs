@@ -9,7 +9,7 @@ export const countries = feature(atlas, atlas.objects.countries).features;
 // Names and demonyms headlines use, mapped to the atlas name. Order does not matter; earliest mention wins.
 const ALIASES = {
   'United States of America': 'United States|U\\.S\\.|US|USA|America|American|Americans|Washington|White House|Pentagon|Trump|Texas|California|Florida|New York',
-  'United Kingdom': 'United Kingdom|UK|U\\.K\\.|Britain|British|London|England|English|Scotland|Scottish|Wales',
+  'United Kingdom': 'United Kingdom|UK|U\\.K\\.|Britain|British|London|England|English|Scotland|Scottish|Wales|King Charles',
   China: 'China|Chinese|Beijing|Shanghai|Hong Kong', Russia: 'Russia|Russian|Russians|Moscow|Kremlin|Putin',
   Ukraine: 'Ukraine|Ukrainian|Ukrainians|Kyiv|Zelensky|Zelenskyy|Kharkiv|Odesa', Israel: 'Israel|Israeli|Israelis|Netanyahu|Tel Aviv',
   Palestine: 'Palestine|Palestinian|Palestinians|Gaza|West Bank|Hamas', Iran: 'Iran|Iranian|Iranians|Tehran',
@@ -21,7 +21,7 @@ const ALIASES = {
   Vietnam: 'Vietnam|Vietnamese|Hanoi', Philippines: 'Philippines|Philippine|Filipino|Manila', Indonesia: 'Indonesia|Indonesian|Jakarta|Bali',
   Malaysia: 'Malaysia|Malaysian', Singapore: 'Singapore|Singaporean', Japan: 'Japan|Japanese|Tokyo', 'South Korea': 'South Korea|South Korean|Seoul',
   'North Korea': 'North Korea|North Korean|Pyongyang|Kim Jong Un', Taiwan: 'Taiwan|Taiwanese|Taipei', Australia: 'Australia|Australian|Australians|Sydney|Melbourne|Canberra',
-  'New Zealand': 'New Zealand|Auckland', France: 'France|French|Paris|Macron', Germany: 'Germany|German|Germans|Berlin', Italy: 'Italy|Italian|Rome',
+  'New Zealand': 'New Zealand|Auckland', France: 'France|French|Paris|Macron', Germany: 'Germany|German|Germans|Berlin', Vatican: 'Vatican|Pope', Italy: 'Italy|Italian|Rome',
   Spain: 'Spain|Spanish|Madrid|Barcelona', Poland: 'Poland|Polish|Warsaw', Greece: 'Greece|Greek|Athens', Switzerland: 'Switzerland|Swiss|Geneva',
   Netherlands: 'Netherlands|Dutch|Amsterdam', Sweden: 'Sweden|Swedish|Stockholm', Denmark: 'Denmark|Danish|Copenhagen', Greenland: 'Greenland',
   Norway: 'Norway|Norwegian|Oslo', Hungary: 'Hungary|Hungarian|Budapest', Romania: 'Romania|Romanian', Serbia: 'Serbia|Serbian|Belgrade',

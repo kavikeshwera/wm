@@ -22,7 +22,7 @@ export function sameStory(a, b) {
 }
 
 // Formats that make poor or misleading standalone posts.
-const NOT_NEWS = /\b(opinion|editorial|analysis|explainer|explained|podcast|quiz|crossword|horoscope|recipe|review|obituary|newsletter|sponsored|in pictures|in photos|photos of|as it happened|live updates?|briefing|letters?|what we know|what to know|things to know|key takeaways|how to|week in)\b|^(live|video|watch|listen|gallery|podcast)\b|\?$/i;
+const NOT_NEWS = /\b(opinion|editorial|analysis|explainer|explained|podcast|quiz|crossword|horoscope|recipe|review|obituary|newsletter|sponsored|in pictures|in photos|photos of|as it happened|live updates?|briefing|letters?|what we know|what to know|things to know|key takeaways|how to|week in|predictions?)\b|^(live|video|watch|listen|gallery|podcast)\b|\?$/i;
 const NOT_NEWS_URL = /\/(opinion|commentisfree|live|av|videos?|podcasts?|audio|sport|sports|football|lifeandstyle|recipes|gallery|picture|quiz|newsletters?)\//i;
 
 export const canonicalUrl = (url) => {
