@@ -1,0 +1,24 @@
+{
+  "graph_version": "v26.0",
+  "gemini_models": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
+  "pages": [
+    {
+      "id": "news",
+      "enabled": true,
+      "brand": "WORLD NEWS",
+      "language": "English",
+      "feed_groups": ["politics", "europe", "middleeast", "asia", "africa", "latam", "finance", "tech", "crisis", "gov"],
+      "lead_sources": [
+        "BBC World", "BBC Asia", "BBC Middle East", "BBC Africa", "BBC Latin America",
+        "Guardian World", "Al Jazeera", "France 24", "DW News", "EuroNews",
+        "NPR News", "PBS NewsHour", "CNA", "UN News", "WHO", "CNBC", "Ars Technica"
+      ],
+      "min_publishers": 2,
+      "max_age_hours": 14,
+      "same_story_hours": 36,
+      "max_posts_per_day": 8,
+      "min_minutes_between_posts": 75,
+      "ai_label": "Summary written with AI from the reports listed above."
+    }
+  ]
+}

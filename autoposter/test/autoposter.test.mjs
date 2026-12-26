@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { cleanText, parseFeed } from '../src/feeds.mjs';
+import { rankStories, sameStory, tokens } from '../src/select.mjs';
+import { buildCaption, findProblem, writePost } from '../src/write.mjs';
+import { findCountry, renderCard } from '../src/card.mjs';
+
+const NOW = Date.parse('2026-12-26T12:00:00Z');
+const PAGE = {
+  language: 'English', lead_sources: ['BBC World'], min_publishers: 2, max_age_hours: 14, same_story_hours: 36, ai_label: 'AI summary.',
+};
+const item = (o) => ({
+  title: 'Japan earthquake damages homes in Ishikawa', url: 'https://www.bbc.co.uk/news/articles/a1?at_medium=RSS', time: NOW - 3_600_000,
+  outlet: 'BBC World', feed: 'BBC World', publisher: 'bbc.co.uk', group: 'politics', viaGoogle: false,
+  description: 'A magnitude 6.1 earthquake struck Ishikawa on Saturday, damaging at least 40 homes, officials said.', ...o,
+});
+const second = item({ title: 'Earthquake in Japan damages dozens of homes in Ishikawa', url: 'https://apnews.com/x', outlet: 'AP News', feed: 'AP News', publisher: 'apnews.com' });
+
+test('feeds: decodes text and keeps the outlet behind a Google News link', () => {
+  assert.equal(cleanText('&lt;p&gt;Tom &amp;amp; Jerry&#8217;s&lt;/p&gt;'), 'Tom & Jerry’s');
+  const xml = `<rss><channel><item><title>Big thing happens - Reuters</title><link>https://news.google.com/rss/articles/abc</link>
+    <pubDate>Sat, 26 Dec 2026 11:00:00 GMT</pubDate><source url="https://www.reuters.com">Reuters</source></item></channel></rss>`;
+  const [i] = parseFeed(xml, { name: 'Reuters World' }, 'politics');
+  assert.deepEqual([i.title, i.outlet, i.publisher, i.viaGoogle], ['Big thing happens', 'Reuters', 'reuters.com', true]);
+});
+
+test('select: needs a second publisher and never repeats a story', () => {
+  assert.ok(sameStory(tokens(item({}).title), tokens(second.title)));
+  assert.equal(rankStories([item({})], PAGE, { now: NOW }).length, 0);
+  assert.equal(rankStories([item({}), item({ feed: 'BBC Asia' })], PAGE, { now: NOW }).length, 0);
+  assert.equal(rankStories([item({}), second], PAGE, { now: NOW }).length, 1);
+  const history = [{ time: new Date(NOW - 7_200_000).toISOString(), url: 'https://example.com/z', title: second.title }];
+  assert.equal(rankStories([item({}), second], PAGE, { now: NOW, history }).length, 0);
+});
+
+test('select: ignores old items and opinion', () => {
+  const old = NOW - 20 * 3_600_000;
+  assert.equal(rankStories([item({ time: old }), { ...second, time: old }], PAGE, { now: NOW }).length, 0);
+  assert.equal(rankStories([item({ title: 'Opinion: Japan earthquake damages homes in Ishikawa' }), second], PAGE, { now: NOW }).length, 0);
+});
+
+const story = { lead: item({}), others: [second] };
+const good = {
+  usable: true, headline: 'Earthquake damages 40 homes in Japan', hashtags: ['Japan', '#Earthquake'],
+  summary: 'At least 40 homes in Ishikawa were damaged after a magnitude 6.1 quake hit the area. Officials in Japan gave the figures on Saturday.',
+};
+
+test('write: rejects invented numbers, copied text and links', () => {
+  assert.equal(findProblem(good, story), null);
+  assert.match(findProblem({ ...good, summary: good.summary.replace('40', '400') }, story), /400 is not in/);
+  assert.match(findProblem({ ...good, summary: `${story.lead.description} More people were checking on neighbours.` }, story), /copies/);
+  assert.match(findProblem({ ...good, summary: `${good.summary} https://evil.example` }, story), /link/);
+});
+
+test('write: retries once, skips after two bad drafts, falls back when Gemini is down', async () => {
+  const opts = { key: 'k', models: ['m'], log: () => {} };
+  let calls = 0;
+  const bad = { ...good, headline: 'Earthquake kills 999 in Japan' };
+  assert.equal((await writePost(story, PAGE, { ...opts, ask: async () => (calls++ ? good : bad) })).ai, true);
+  assert.equal(await writePost(story, PAGE, { ...opts, ask: async () => bad }), null);
+  const plain = await writePost(story, PAGE, { ...opts, ask: async () => { throw new Error('HTTP 429'); } });
+  assert.equal(plain.ai, false);
+  assert.equal(plain.headline, story.lead.title);
+});
+
+test('caption: credits the source with a clean link', () => {
+  const text = buildCaption({ ...good, hashtags: ['Japan'], ai: true }, story, PAGE);
+  assert.match(text, /Source: BBC World\nhttps:\/\/www\.bbc\.co\.uk\/news\/articles\/a1\n/);
+  assert.match(text, /Also reported by AP News/);
+  assert.match(text, /AI summary\./);
+});
+
+test('card: finds the country and renders a JPEG', async () => {
+  assert.equal(findCountry('South Sudan peace talks resume').properties.name, 'S. Sudan');
+  assert.equal(findCountry('Georgia votes in state runoff'), null);
+  const jpg = await renderCard({ headline: good.headline, story, brand: 'Test' });
+  assert.equal(jpg.subarray(0, 2).toString('hex'), 'ffd8');
+});

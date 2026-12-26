@@ -1,0 +1,93 @@
+name: News Autoposter
+
+on:
+  schedule:
+    # 06:17 to 22:17 Sri Lanka time, every 2 hours (cron is UTC).
+    - cron: '47 0-16/2 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview saves a sample only; live posts one story to Facebook now'
+        type: choice
+        options: [preview, live]
+        default: preview
+  # Code changes only ever produce a preview.
+  push:
+    paths: ['autoposter/**', '.github/workflows/news-autoposter.yml']
+
+concurrency:
+  group: news-autoposter
+  cancel-in-progress: false
+
+permissions:
+  contents: write # saves post history to the autoposter-state branch
+  actions: write # keeps the schedule enabled, see the last step
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Set the repository variable AUTOPOSTER_PAUSED to true to stop all runs.
+    if: vars.AUTOPOSTER_PAUSED != 'true'
+    env:
+      STATE_BRANCH: autoposter-state
+      NODE_NO_WARNINGS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: autoposter/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: autoposter
+      - run: npm test
+        working-directory: autoposter
+
+      - name: Load post history
+        run: |
+          # ls-remote must succeed: a network error must not look like an empty history.
+          refs=$(git ls-remote --heads origin "$STATE_BRANCH")
+          if [ -n "$refs" ]; then
+            git fetch --depth 1 origin "$STATE_BRANCH"
+            git worktree add --detach "$RUNNER_TEMP/state" FETCH_HEAD
+          else
+            git worktree add --orphan -b "$STATE_BRANCH" "$RUNNER_TEMP/state"
+          fi
+
+      - name: Pick, write and publish
+        working-directory: autoposter
+        env:
+          STATE_DIR: ${{ runner.temp }}/state
+          FB_PAGES: ${{ github.event_name != 'push' && secrets.FB_PAGES || '' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          case "$EVENT:$MODE" in
+            schedule:*) node src/run.mjs ;;
+            workflow_dispatch:live) node src/run.mjs --now ;;
+            *) node src/run.mjs --preview ;;
+          esac
+
+      - name: Save post history
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/state" || exit 0
+          git add -A
+          git diff --cached --quiet && exit 0
+          # One rewritten commit, so preview images never pile up in the repository.
+          tree=$(git write-tree)
+          commit=$(git -c user.name='news-autoposter' -c user.email='actions@users.noreply.github.com' commit-tree "$tree" -m "Autoposter state")
+          for i in 1 2 3; do
+            git push --force origin "$commit:refs/heads/$STATE_BRANCH" && exit 0
+            sleep 5
+          done
+          exit 1
+
+      - name: Keep the schedule enabled
+        # GitHub turns schedules off after 60 days without repository activity.
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/news-autoposter.yml/enable"
