@@ -1,0 +1,50 @@
+# News autoposter
+
+Posts world news to a Facebook Page, using the RSS feeds World Monitor already lists.
+It runs on GitHub Actions, so no computer or server has to stay on.
+
+Every 2 hours, from 06:17 to 22:17 Sri Lanka time, it:
+
+1. Reads the feeds and groups reports of the same event.
+2. Picks the biggest story that at least 2 different publishers carry and the Page has not posted.
+3. Writes a headline and short summary with Gemini, and rejects drafts with invented numbers or copied sentences.
+4. Draws an image with a map of the country in the story. Publisher photos are never used.
+5. Posts it with a credit and link to the source.
+
+Without the `FB_PAGES` secret it only saves previews. Without `GEMINI_API_KEY` it posts the source's headline and link, with no summary.
+
+See the newest post, preview and run log on the `autoposter-state` branch.
+
+## Setup
+
+See [SETUP.md](SETUP.md).
+
+## Control it
+
+| To do this | Do this |
+|---|---|
+| Stop posting | Add the repository variable `AUTOPOSTER_PAUSED` with the value `true` |
+| Post now | Actions, News Autoposter, Run workflow, mode `live` |
+| Change topics, daily limit or language | Edit `config.json` |
+| Change times | Edit `cron` in `.github/workflows/news-autoposter.yml` (UTC) |
+
+## Add another Page
+
+Copy the block inside `pages` in `config.json`, give it a new `id` such as `tech`, and choose its `feed_groups` and `lead_sources`.
+The names come from the `full` section of `server/worldmonitor/news/v1/_feeds.ts`.
+Then add the Page to the `FB_PAGES` secret under the same id:
+
+```json
+{"news":{"id":"PAGE_ID","token":"PAGE_TOKEN"},"tech":{"id":"PAGE_ID","token":"PAGE_TOKEN"}}
+```
+
+GitHub never shows a saved secret again, so paste the whole value, old Pages included.
+
+## Test locally
+
+```bash
+cd autoposter
+npm ci
+npm test
+npm run preview
+```
