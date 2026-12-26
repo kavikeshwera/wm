@@ -9,7 +9,7 @@
     {
       "id": "news",
       "enabled": true,
-      "brand": "STATESIDE BRIEF",
+      "brand": "50 State Wire",
       "language": "American English",
       "feed_groups": [
         "us",

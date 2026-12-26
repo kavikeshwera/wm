@@ -4,6 +4,8 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $graph = 'https://graph.facebook.com/v26.0'
 $repo = 'kavikeshwera/wm'
+$appId = '1055486989394453'   # Meta app: Auto Publish
+$pageName = '50 State Wire'
 
 function Read-Secret($label) {
     $s = Read-Host $label -AsSecureString
@@ -24,12 +26,16 @@ function Invoke-Graph($path, $query) {
 
 try {
     Write-Host ''
-    Write-Host 'Connect your Facebook Page to the news autoposter' -ForegroundColor Cyan
-    Write-Host 'Follow SETUP.md first. What you paste is hidden.'
+    Write-Host 'Connect 50 State Wire to the news autoposter' -ForegroundColor Cyan
+    Write-Host 'What you paste is hidden and is not saved on this computer.'
     Write-Host ''
-    $appId = (Read-Host 'App ID').Trim()
-    $appSecret = Read-Secret 'App secret'
-    $short = Read-Secret 'User token from Graph API Explorer'
+    Write-Host 'Step 1. In the page that opens: Generate Access Token, tick only 50 State Wire, copy the token.'
+    Start-Process "https://developers.facebook.com/tools/explorer/$appId/?version=v26.0"
+    $short = Read-Secret 'Paste the token here (right-click), then Enter'
+    Write-Host ''
+    Write-Host 'Step 2. In the page that opens: click Show next to App secret and copy it.'
+    Start-Process "https://developers.facebook.com/apps/$appId/settings/basic/"
+    $appSecret = Read-Secret 'Paste the App secret here, then Enter'
 
     $long = (Invoke-Graph 'oauth/access_token' @{
         grant_type = 'fb_exchange_token'; client_id = $appId; client_secret = $appSecret; fb_exchange_token = $short
@@ -38,11 +44,9 @@ try {
     $pages = @((Invoke-Graph 'me/accounts' @{ fields = 'id,name,access_token,tasks'; limit = 100; access_token = $long }).data)
     if ($pages.Count -eq 0) { throw 'No Pages came back. Generate the token again and tick your Page in the Facebook window.' }
 
-    Write-Host ''
-    for ($i = 0; $i -lt $pages.Count; $i++) { Write-Host ('  {0}. {1}' -f ($i + 1), $pages[$i].name) }
-    $n = 0
-    while ($n -lt 1 -or $n -gt $pages.Count) { [void][int]::TryParse((Read-Host 'Number of the Page to post news to'), [ref]$n) }
-    $page = $pages[$n - 1]
+    # Chosen by exact name, so a client Page can never be connected by mistake.
+    $page = @($pages | Where-Object { $_.name -eq $pageName })[0]
+    if (-not $page) { throw "$pageName was not in the list. Generate the token again and tick $pageName." }
     if ($page.tasks -notcontains 'CREATE_CONTENT') { throw 'Your account is not allowed to create posts on this Page.' }
 
     $info = (Invoke-Graph 'debug_token' @{ input_token = $page.access_token; access_token = "$appId|$appSecret" }).data
@@ -54,7 +58,7 @@ try {
 
     Write-Host ''
     Write-Host ('Connected: ' + $page.name) -ForegroundColor Green
-    Write-Host 'The secret is on your clipboard. GitHub opens now:'
+    Write-Host 'Step 3. The finished secret is on your clipboard. In the GitHub page that opens:'
     Write-Host '  Name:   FB_PAGES'
     Write-Host '  Secret: press Ctrl+V, then click Add secret'
     Start-Process "https://github.com/$repo/settings/secrets/actions/new"
