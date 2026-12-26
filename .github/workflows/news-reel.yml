@@ -1,21 +1,37 @@
-name: News Reel (preview only)
+name: News Reel
 
 on:
+  schedule:
+    # Checks twice an hour; config.json decides when the one daily Reel is really due.
+    - cron: '23,53 * * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'preview saves a sample only; live publishes one Reel to Facebook now'
+        type: choice
+        options: [preview, live]
+        default: preview
+  # Code changes only ever produce a preview.
   push:
     paths: ['autoposter/src/reel.mjs', 'autoposter/src/photos.mjs', '.github/workflows/news-reel.yml']
 
 concurrency:
-  group: news-reel-${{ github.ref }}
-  cancel-in-progress: true
+  group: news-reel-${{ github.event_name == 'push' && github.ref || 'live' }}
+  cancel-in-progress: false
 
 permissions:
-  contents: write # stores the finished video on the reel-preview branch
+  contents: write # stores history on reel-state and samples on reel-preview
 
 jobs:
   reel:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+    if: vars.AUTOPOSTER_PAUSED != 'true'
+    env:
+      NODE_NO_WARNINGS: '1'
+      STATE_DIR: ${{ github.workspace }}/../reel-state
+      REEL_DIR: ${{ github.workspace }}/../reel
+      LIVE: ${{ github.event_name == 'schedule' || inputs.mode == 'live' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,9 +39,30 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: autoposter/package-lock.json
-      - run: npm ci --ignore-scripts
+
+      - name: Load Reel history
+        run: |
+          mkdir -p "$STATE_DIR"
+          # A network error must stop the run instead of looking like an empty history.
+          refs=$(git ls-remote --heads origin reel-state)
+          if [ -n "$refs" ]; then
+            git fetch -q --depth 1 origin reel-state
+            git show FETCH_HEAD:reels.json > "$STATE_DIR/reels.json"
+          fi
+
+      - name: Is a Reel due?
+        id: check
+        working-directory: autoposter
+        env:
+          FB_PAGES: ${{ secrets.FB_PAGES }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then node src/reel-state.mjs due; else echo "due=true" >> "$GITHUB_OUTPUT"; fi
+
+      - if: steps.check.outputs.due == 'true'
+        run: npm ci --ignore-scripts
         working-directory: autoposter
       - name: Install video and voice tools
+        if: steps.check.outputs.due == 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           python3 -m venv "$RUNNER_TEMP/venv"
@@ -34,22 +71,42 @@ jobs:
           # LJ Speech voice: trained on public domain recordings.
           "$RUNNER_TEMP/venv/bin/python" -m piper.download_voices --data-dir "$RUNNER_TEMP/voices" en_US-ljspeech-high
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
       - name: Make the Reel
+        if: steps.check.outputs.due == 'true'
         working-directory: autoposter
         env:
-          NODE_NO_WARNINGS: '1'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PIPER_VOICE: en_US-ljspeech-high
           PIPER_DIR: ${{ runner.temp }}/voices
-          REEL_DIR: ${{ runner.temp }}/reel
         run: node src/reel.mjs 2>&1 | tee "$RUNNER_TEMP/run.txt"; exit "${PIPESTATUS[0]}"
-      - name: Save the preview
-        if: always()
+
+      - name: Publish to Facebook
+        if: steps.check.outputs.due == 'true' && env.LIVE == 'true'
+        working-directory: autoposter
+        env:
+          FB_PAGES: ${{ secrets.FB_PAGES }}
         run: |
-          mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
-          cp ../run.txt . 2>/dev/null || true
-          cp ../reel/reel.mp4 ../reel/*.txt . 2>/dev/null || true
-          git init -q && git add -A
-          git -c user.name='news-autoposter' -c user.email='actions@users.noreply.github.com' commit -qm 'Reel preview'
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/reel-preview
+          node src/reel-state.mjs publish 2>&1 | tee -a "$RUNNER_TEMP/run.txt"
+          exit "${PIPESTATUS[0]}"
+
+      - name: Save history and a copy of the video
+        if: always() && steps.check.outputs.due == 'true'
+        run: |
+          push() { # folder, branch: one rewritten commit, so videos never pile up in the repository
+            cd "$1"
+            rm -rf .git && git init -q && git add -A
+            git -c user.name='news-autoposter' -c user.email='actions@users.noreply.github.com' commit -qm "$2"
+            for i in 1 2 3; do
+              git push -q --force "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/$2" && return 0
+              sleep 5
+            done
+            return 1
+          }
+          ok=0
+          if [ "$LIVE" = true ] && [ -f "$STATE_DIR/reels.json" ]; then (push "$STATE_DIR" reel-state) || ok=1; fi
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$RUNNER_TEMP/run.txt" "$REEL_DIR"/reel.mp4 "$REEL_DIR"/caption.txt "$REEL_DIR"/script.txt "$RUNNER_TEMP/out/" 2>/dev/null || true
+          (push "$RUNNER_TEMP/out" reel-preview) || ok=1
+          exit $ok

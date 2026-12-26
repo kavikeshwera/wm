@@ -1,4 +1,4 @@
-// Builds a vertical news Reel (1080x1920) from today's top stories. It only writes a file; nothing here can publish.
+// Builds a vertical news Reel (1080x1920) from today's top stories. It only writes files; reel-state.mjs publishes.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -6,6 +6,7 @@ import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { BODY, chip, fade, HEAD, wrap } from './card.mjs';
 import { loadItems } from './feeds.mjs';
 import { findClips, findPhotos } from './photos.mjs';
+import { reelHistory } from './reel-state.mjs';
 import { rankStories } from './select.mjs';
 import { TOPIC_LABELS } from './topics.mjs';
 import { writePost } from './write.mjs';
@@ -212,7 +213,8 @@ async function main() {
   const page = config.pages.find((p) => p.id === 'news');
   const gemini = { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log: note };
 
-  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page).filter((s) => s.topic !== 'crime');
+  const past = process.env.STATE_DIR ? (await reelHistory()).flatMap((r) => r.stories.map((x) => ({ ...x, time: r.time }))) : [];
+  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page, { history: past }).filter((s) => s.topic !== 'crime');
   // Different topics first, everyday ones before politics and conflict, then second stories to fill up.
   const seen = new Set();
   const first = stories.filter((s) => !seen.has(s.topic) && seen.add(s.topic));
@@ -238,7 +240,7 @@ async function main() {
     scenes.push({
       kind: 'story', wav, speech, lead: 0.35, seconds: speech + 0.75, img: await load(pic, `${out}/s${scenes.length}a.mp4`), credit: pic.credit,
       img2: pic2 && await load(pic2, `${out}/s${scenes.length}b.mp4`), credit2: pic2?.credit, photos: [pic, pic2].filter(Boolean).map((x) => `${x.credit} ${x.page}`),
-      headline: post.headline, label: TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, text, chunks: captionChunks(text),
+      headline: post.headline, label: TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, title: story.lead.title, topic: story.topic, text, chunks: captionChunks(text),
     });
     note(`Story ${scenes.length}: ${post.headline} | ${text}`);
   }
@@ -258,7 +260,7 @@ async function main() {
   all.forEach((s) => args.push('-i', s.wav));
   const chains = all.map((s, i) => `[${i + 1}:a]aresample=48000,adelay=${Math.round(s.lead * 1000)}:all=1,apad,atrim=duration=${s.seconds}[a${i}]`);
   args.push('-filter_complex', `${chains.join(';')};${all.map((_, i) => `[a${i}]`).join('')}concat=n=${all.length}:v=0:a=1,loudnorm=I=-15:TP=-1.5[a]`,
-    '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-ar', '48000', '-b:a', '160k', '-movflags', '+faststart', `${out}/tmp.mp4`);
+    '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-ar', '48000', '-ac', '2', '-b:a', '160k', '-movflags', '+faststart', `${out}/tmp.mp4`);
   const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'inherit', 'inherit'] });
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
@@ -279,6 +281,7 @@ async function main() {
   execFileSync('mv', [`${out}/tmp.mp4`, `${out}/reel.mp4`]);
   const caption = `US news in under a minute, ${date}.\n\n${scenes.map((s, i) => `${i + 1}. ${s.headline}\n${s.source}: ${s.url}`).join('\n\n')}\n\nPictures: ${scenes.flatMap((s) => s.photos).join('; ')}\n\nScript written with AI from the reports above. Computer voice.\n\n#USNews`;
   await writeFile(`${out}/caption.txt`, `${caption}\n`);
+  await writeFile(`${out}/stories.json`, JSON.stringify(scenes.map(({ url, title, topic }) => ({ url, title, topic }))));
   await writeFile(`${out}/script.txt`, `${all.map((s) => s.text ?? s.kind).join('\n\n')}\n`);
   note(`Reel: ${(all.reduce((a, s) => a + s.seconds, 0)).toFixed(1)} seconds`);
   await writeFile(`${out}/log.txt`, `${log.join('\n')}\n`);

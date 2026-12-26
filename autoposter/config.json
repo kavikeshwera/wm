@@ -1,5 +1,5 @@
 {
-  "graph_version": "v26.0",
+  "graph_version": "v27.0",
   "gemini_models": [
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
@@ -136,7 +136,14 @@
       "post_hours": [
         6,
         23
-      ]
+      ],
+      "reel": {
+        "enabled": true,
+        "post_hours": [
+          17,
+          23
+        ]
+      }
     }
   ]
 }

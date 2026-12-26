@@ -76,8 +76,8 @@ async function choose(candidates, headline, { key, models, country, kind = 'phot
   const parts = [{ text: `${kind === 'video' ? 'These are still frames of stock video clips. ' : ''}Choose file ${kind}s for this news headline: ${JSON.stringify(headline)}
 Reply with the numbers of up to 3 good photos in picks, best first, or an empty list if none is good. Good means: clearly about the subject, sharp, modern, attractive on a phone.
 Reject any photo that has a recognizable person as its subject, shows injury, death or a weapon pointed at people, has a watermark or large text,
-is a map, chart, logo, scan, screenshot, illustration or computer-generated picture, or could make readers believe something false about the story.${country ? `
-The story is about ${country}. Read every sign, board, flag, plate and photo title: reject any photo that shows or names a place, airline route or language from another country.` : ''}` }];
+is a map, chart, logo, scan, screenshot, illustration or computer-generated picture, shows a different kind of ship, aircraft, vehicle or building than the one in the story, or could make readers believe something false about the story.${country ? `
+The story is about ${country}. Read every sign, board, flag, plate and photo title: reject any photo that shows or names a place, airline route or language from another country. Also reject signs whose wording or design is not used there (for example "Arrivals hall" or "Baggage hall" in an American airport). If unsure, reject it.` : ''}` }];
   candidates.forEach((c, i) => parts.push({ text: `Photo ${i + 1}: ${c.title}` }, { inlineData: { mimeType: c.type, data: c.bytes.toString('base64') } }));
   for (const [n, model] of [...models, ...models].entries()) {
     if (n === models.length) await pause(20_000);
