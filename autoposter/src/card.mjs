@@ -3,7 +3,8 @@
 import { createRequire } from 'node:module';
 import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
 import { geoArea, geoCentroid, geoDistance, geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
-import { feature } from 'topojson-client';
+import { countries, findCountry, findState, states } from './places.mjs';
+import { TOPIC_LABELS } from './topics.mjs';
 
 const require = createRequire(import.meta.url);
 const font = (pkg, file, family) => {
@@ -16,53 +17,6 @@ font('barlow', 'barlow-latin-ext-600-normal', 'BodyExt');
 font('noto-sans-sinhala', 'noto-sans-sinhala-sinhala-700-normal', 'Sinhala');
 const HEAD = 'Head, HeadExt, Sinhala';
 const BODY = 'Body, BodyExt, Sinhala';
-
-const atlas = require('world-atlas/countries-50m.json');
-const countries = feature(atlas, atlas.objects.countries).features;
-
-// Names and demonyms headlines use, mapped to the atlas name. Order does not matter; earliest mention wins.
-const ALIASES = {
-  'United States of America': 'United States|U\\.S\\.|US|USA|America|American|Americans|Washington|White House|Pentagon|Trump|Texas|California|Florida|New York',
-  'United Kingdom': 'United Kingdom|UK|U\\.K\\.|Britain|British|London|England|English|Scotland|Scottish|Wales',
-  China: 'China|Chinese|Beijing|Shanghai|Hong Kong', Russia: 'Russia|Russian|Russians|Moscow|Kremlin|Putin',
-  Ukraine: 'Ukraine|Ukrainian|Ukrainians|Kyiv|Zelensky|Zelenskyy|Kharkiv|Odesa', Israel: 'Israel|Israeli|Israelis|Netanyahu|Tel Aviv',
-  Palestine: 'Palestine|Palestinian|Palestinians|Gaza|West Bank|Hamas', Iran: 'Iran|Iranian|Iranians|Tehran',
-  Iraq: 'Iraq|Iraqi|Baghdad', Syria: 'Syria|Syrian|Syrians|Damascus', Lebanon: 'Lebanon|Lebanese|Beirut|Hezbollah',
-  Yemen: 'Yemen|Yemeni|Houthi|Houthis|Sanaa', 'Saudi Arabia': 'Saudi Arabia|Saudi|Riyadh', 'United Arab Emirates': 'United Arab Emirates|UAE|Emirati|Dubai|Abu Dhabi',
-  Turkey: 'Turkey|Türkiye|Turkish|Ankara|Istanbul|Erdogan|Erdoğan', Egypt: 'Egypt|Egyptian|Cairo', India: 'India|Indian|Indians|Delhi|Mumbai|Modi',
-  Pakistan: 'Pakistan|Pakistani|Islamabad|Karachi|Lahore', Bangladesh: 'Bangladesh|Bangladeshi|Dhaka', 'Sri Lanka': 'Sri Lanka|Sri Lankan|Colombo',
-  Nepal: 'Nepal|Nepali|Kathmandu', Afghanistan: 'Afghanistan|Afghan|Afghans|Kabul|Taliban', Myanmar: 'Myanmar|Burma|Yangon', Thailand: 'Thailand|Thai|Bangkok',
-  Vietnam: 'Vietnam|Vietnamese|Hanoi', Philippines: 'Philippines|Philippine|Filipino|Manila', Indonesia: 'Indonesia|Indonesian|Jakarta|Bali',
-  Malaysia: 'Malaysia|Malaysian', Singapore: 'Singapore|Singaporean', Japan: 'Japan|Japanese|Tokyo', 'South Korea': 'South Korea|South Korean|Seoul',
-  'North Korea': 'North Korea|North Korean|Pyongyang|Kim Jong Un', Taiwan: 'Taiwan|Taiwanese|Taipei', Australia: 'Australia|Australian|Australians|Sydney|Melbourne|Canberra',
-  'New Zealand': 'New Zealand|Auckland', France: 'France|French|Paris|Macron', Germany: 'Germany|German|Germans|Berlin', Italy: 'Italy|Italian|Rome',
-  Spain: 'Spain|Spanish|Madrid|Barcelona', Poland: 'Poland|Polish|Warsaw', Greece: 'Greece|Greek|Athens', Switzerland: 'Switzerland|Swiss|Geneva',
-  Netherlands: 'Netherlands|Dutch|Amsterdam', Sweden: 'Sweden|Swedish|Stockholm', Denmark: 'Denmark|Danish|Copenhagen', Greenland: 'Greenland',
-  Norway: 'Norway|Norwegian|Oslo', Hungary: 'Hungary|Hungarian|Budapest', Romania: 'Romania|Romanian', Serbia: 'Serbia|Serbian|Belgrade',
-  Canada: 'Canada|Canadian|Canadians|Ottawa|Toronto', Mexico: 'Mexico|Mexican', Cuba: 'Cuba|Cuban|Havana', Haiti: 'Haiti|Haitian',
-  Venezuela: 'Venezuela|Venezuelan|Caracas|Maduro', Colombia: 'Colombia|Colombian|Bogota', Brazil: 'Brazil|Brazilian|Lula', Argentina: 'Argentina|Argentine|Milei',
-  Chile: 'Chile|Chilean', Peru: 'Peru|Peruvian', Nigeria: 'Nigeria|Nigerian|Abuja|Lagos', Kenya: 'Kenya|Kenyan|Nairobi', Ethiopia: 'Ethiopia|Ethiopian',
-  Somalia: 'Somalia|Somali|Mogadishu', Sudan: 'Sudan|Sudanese|Khartoum|Darfur', 'S. Sudan': 'South Sudan|South Sudanese', 'South Africa': 'South Africa|South African',
-  'Dem. Rep. Congo': 'DR Congo|DRC|Congo|Congolese|Kinshasa', Uganda: 'Uganda|Ugandan', Libya: 'Libya|Libyan',
-  // Georgia and Jordan are also a US state and a common surname, so only unambiguous words count.
-  Georgia: 'Georgian|Tbilisi', Jordan: 'Jordanian|Amman',
-  Mali: 'Mali|Malian', Niger: 'Niger',
-};
-const patterns = countries.map((c) => {
-  const name = c.properties.name;
-  const alt = ALIASES[name] ?? name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return { country: c, re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${alt})(?![\\p{L}\\p{N}])`, 'u') };
-});
-
-export function findCountry(text) {
-  let best = null;
-  for (const { country, re } of patterns) {
-    const m = re.exec(text);
-    // On a tie the longer match wins, so "South Sudan" beats "Sudan".
-    if (m && (!best || m.index < best.index || (m.index === best.index && m[0].length > best.len))) best = { country, index: m.index, len: m[0].length };
-  }
-  return best?.country ?? null;
-}
 
 // Shown when no country is found. Regional feeds also carry world stories, so they stay "World".
 const LABELS = { finance: 'Business', tech: 'Technology', energy: 'Energy' };
@@ -103,10 +57,15 @@ function mainland(country) {
   return polys.reduce((a, b) => (geoArea(b) > geoArea(a) ? b : a));
 }
 
-export async function renderCard({ headline, story, brand }) {
+export async function renderCard({ headline, story, brand, page = {} }) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
-  const country = findCountry(`${story.lead.title} . ${headline}`) ?? findCountry(story.lead.description);
+  const text = `${story.lead.title} . ${headline}`;
+  const home = page.country ? countries.find((c) => c.properties.name === page.country) : null;
+  const usa = page.country === 'United States of America';
+  const state = usa ? findState(text) ?? findState(story.lead.description) : null;
+  // On a single-country page the map shows the state in the story, or the whole country.
+  const country = state ?? home ?? findCountry(text) ?? findCountry(story.lead.description);
 
   const head = fit(ctx, headline, W - M * 2, 5);
   const lead = Math.round(head.size * 1.0);
@@ -141,8 +100,9 @@ export async function renderCard({ headline, story, brand }) {
   };
   draw(geoGraticule10(), null, '#c4d6e0', 1.5);
   for (const c of countries) if (c !== country) draw(c, LAND, LINE, 1.5);
+  if (usa) for (const s of states) draw(s, state ? LAND : HOT, state ? LINE : '#f0a184', 1.5);
   if (country) {
-    draw(country, HOT, HOT, 3);
+    if (state || !usa) draw(country, HOT, HOT, 3);
     if (geoArea(country) < 0.0004) {
       const [x, y] = projection(geoCentroid(country));
       ctx.beginPath();
@@ -166,10 +126,11 @@ export async function renderCard({ headline, story, brand }) {
   ctx.fillStyle = '#fff';
   ctx.fillText(brand, M, 109);
 
-  const label = LABELS[story.lead.group] ?? 'World';
+  const label = TOPIC_LABELS[story.topic] ?? LABELS[story.lead.group] ?? 'World';
+  const place = home && !state ? TOPIC_LABELS[story.topic] ?? displayName(home) : country ? displayName(country) : label;
   ctx.font = `34px ${BODY}`;
   ctx.fillStyle = '#ffb199';
-  ctx.fillText(country ? displayName(country) : label, M, panelTop + 82);
+  ctx.fillText(place, M, panelTop + 82);
 
   ctx.font = `${head.size}px ${HEAD}`;
   ctx.fillStyle = '#fff';
@@ -177,7 +138,7 @@ export async function renderCard({ headline, story, brand }) {
 
   ctx.font = `30px ${BODY}`;
   ctx.fillStyle = '#b9cad8';
-  const date = new Date(story.lead.time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const date = new Date(story.lead.time).toLocaleDateString(usa ? 'en-US' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: page.timezone ?? 'UTC' });
   ctx.fillText(`Source: ${story.lead.outlet}`, M, H - 62);
   ctx.textAlign = 'right';
   ctx.fillText(date, W - M, H - 62);

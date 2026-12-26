@@ -54,9 +54,9 @@ async function runPage(page, creds) {
     onPage = await recentMessages(config.graph_version, creds);
   }
 
-  const stories = rankStories(await loadItems(page.feed_groups, log), page, { history });
+  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history });
   log(`Stories carried by ${page.min_publishers}+ publishers: ${stories.length}`);
-  stories.slice(0, 8).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}] ${s.lead.title} (${s.lead.outlet})`));
+  stories.slice(0, 8).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}] ${s.lead.title} (${s.lead.outlet})`));
 
   for (const story of stories.slice(0, 5)) {
     if (onPage.some((m) => m.includes(cleanLink(story.lead.url)))) continue;
@@ -64,12 +64,12 @@ async function runPage(page, creds) {
     if (!post) { log(`Skipped: ${story.lead.title}`); continue; }
 
     const caption = buildCaption(post, story, page);
-    const image = await renderCard({ headline: post.headline, story, brand });
+    const image = await renderCard({ headline: post.headline, story, brand, page });
     const postId = live ? await publishPhoto(config.graph_version, creds, { caption, image }) : null;
 
     history.push({
       time: new Date(time).toISOString(), url: story.lead.url, title: story.lead.title,
-      related: story.others.map((o) => o.title), group: story.lead.group, headline: post.headline, ai: post.ai, postId,
+      related: story.others.map((o) => o.title), group: story.lead.group, topic: story.topic, headline: post.headline, ai: post.ai, postId,
     });
     await writeFile(file, `${JSON.stringify(history.slice(-300), null, 1)}\n`);
     await writeFile(join(dir, `latest-${mode}.jpg`), image);

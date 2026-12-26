@@ -1,24 +1,91 @@
 {
   "graph_version": "v26.0",
-  "gemini_models": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash"],
+  "gemini_models": [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.6-flash"
+  ],
   "pages": [
     {
       "id": "news",
       "enabled": true,
-      "brand": "WORLD NEWS",
-      "language": "English",
-      "feed_groups": ["politics", "europe", "middleeast", "asia", "africa", "latam", "finance", "tech", "crisis", "gov"],
+      "brand": "STATESIDE BRIEF",
+      "language": "American English",
+      "feed_groups": [
+        "us",
+        "finance",
+        "tech",
+        "gov"
+      ],
       "lead_sources": [
-        "BBC World", "BBC Asia", "BBC Middle East", "BBC Africa", "BBC Latin America",
-        "Guardian World", "Al Jazeera", "France 24", "DW News", "EuroNews",
-        "NPR News", "PBS NewsHour", "CNA", "UN News", "WHO", "CNBC", "Ars Technica"
+        "NPR News",
+        "NPR Health",
+        "NPR Business",
+        "PBS NewsHour",
+        "ABC News",
+        "CBS News",
+        "CBS MoneyWatch",
+        "NBC News",
+        "CNBC",
+        "Axios",
+        "The Hill",
+        "Politico",
+        "Ars Technica",
+        "The Verge"
       ],
       "min_publishers": 2,
       "max_age_hours": 14,
       "same_story_hours": 36,
       "max_posts_per_day": 8,
       "min_minutes_between_posts": 75,
-      "ai_label": "Summary written with AI from the reports listed above."
+      "ai_label": "Summary written with AI from the reports listed above.",
+      "country": "United States of America",
+      "timezone": "America/New_York",
+      "extra_feeds": [
+        {
+          "name": "US Recalls",
+          "url": "https://news.google.com/rss/search?q=(recall%20OR%20recalled)%20(FDA%20OR%20CPSC%20OR%20NHTSA%20OR%20USDA)%20when%3A1d&hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "US Weather",
+          "url": "https://news.google.com/rss/search?q=(%22winter%20storm%22%20OR%20tornado%20OR%20hurricane%20OR%20flooding%20OR%20%22National%20Weather%20Service%22)%20when%3A1d&hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "US Money",
+          "url": "https://news.google.com/rss/search?q=(%22gas%20prices%22%20OR%20%22mortgage%20rates%22%20OR%20inflation%20OR%20%22Social%20Security%22%20OR%20IRS)%20when%3A1d&hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "US Health",
+          "url": "https://news.google.com/rss/search?q=(CDC%20OR%20FDA%20OR%20%22health%20officials%22)%20when%3A1d&hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "CBS MoneyWatch",
+          "url": "https://www.cbsnews.com/latest/rss/moneywatch"
+        },
+        {
+          "name": "NPR Health",
+          "url": "https://feeds.npr.org/1128/rss.xml"
+        },
+        {
+          "name": "NPR Business",
+          "url": "https://feeds.npr.org/1006/rss.xml"
+        }
+      ],
+      "prefer_topics": [
+        "money",
+        "weather",
+        "recall",
+        "health",
+        "technology"
+      ],
+      "limit_topics": [
+        "politics",
+        "crime"
+      ],
+      "max_limited_per_day": 2,
+      "default_hashtags": [
+        "USNews"
+      ]
     }
   ]
 }

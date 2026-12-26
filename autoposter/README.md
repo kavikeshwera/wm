@@ -1,14 +1,14 @@
 # News autoposter
 
-Posts world news to a Facebook Page, using the RSS feeds World Monitor already lists.
+Posts US news to a Facebook Page, using the RSS feeds World Monitor already lists.
 It runs on GitHub Actions, so no computer or server has to stay on.
 
-Every 2 hours, from 06:17 to 22:17 Sri Lanka time, it:
+Every 2 hours, from 6:47 AM to 10:47 PM US Eastern time (17:17 to 09:17 in Sri Lanka), it:
 
 1. Reads the feeds and groups reports of the same event.
-2. Picks the biggest story that at least 2 different publishers carry and the Page has not posted.
+2. Picks the biggest US story that at least 2 different publishers carry and the Page has not posted. It favors money, weather, recalls, health and technology, and posts at most 2 politics or crime stories a day.
 3. Writes a headline and short summary with Gemini, and rejects drafts with invented numbers or copied sentences.
-4. Draws an image with a map of the country in the story. Publisher photos are never used.
+4. Draws an image with a map of the state in the story. Publisher photos are never used.
 5. Posts it with a credit and link to the source.
 
 Without the `FB_PAGES` secret it only saves previews. Without `GEMINI_API_KEY` it posts the source's headline and link, with no summary.

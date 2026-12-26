@@ -79,11 +79,12 @@ async function fetchOne(feed, group) {
   return parseFeed(await res.text(), feed, group);
 }
 
-export async function loadItems(groups, log = console.log) {
+export async function loadItems(groups, extra = [], log = console.log) {
   const queue = [];
   const seen = new Set();
-  for (const group of groups) {
-    for (const feed of VARIANT_FEEDS.full[group] ?? []) {
+  const sets = [...groups.map((g) => [g, VARIANT_FEEDS.full[g] ?? []]), ['extra', extra]];
+  for (const [group, feeds] of sets) {
+    for (const feed of feeds) {
       if ((feed.lang && feed.lang !== 'en') || seen.has(feed.url)) continue;
       seen.add(feed.url);
       queue.push([feed, group]);
