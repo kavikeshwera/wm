@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { loadItems } from './feeds.mjs';
 import { rankStories } from './select.mjs';
 import { buildCaption, cleanLink, writePost } from './write.mjs';
+import { findPhoto } from './photos.mjs';
 import { renderCard } from './card.mjs';
 import { getPage, publishPhoto, recentMessages } from './facebook.mjs';
 
@@ -54,7 +55,7 @@ async function runPage(page, creds) {
     onPage = await recentMessages(config.graph_version, creds);
   }
 
-  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history });
+  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history: live ? history : history.slice(-3) });
   log(`Eligible stories: ${stories.length}`);
   stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}] ${s.lead.title} (${s.lead.outlet})`));
 
@@ -63,13 +64,16 @@ async function runPage(page, creds) {
     const post = await writePost(story, page, { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log });
     if (!post) { log(`Skipped: ${story.lead.title}`); continue; }
 
-    const caption = buildCaption(post, story, page);
-    const image = await renderCard({ headline: post.headline, story, brand, page });
+    const photo = await findPhoto(post.photoSearches, post.headline, {
+      key: process.env.GEMINI_API_KEY, models: config.gemini_models, used: new Set(history.map((h) => h.photo)), log,
+    });
+    const caption = buildCaption(post, story, page, photo);
+    const image = await renderCard({ headline: post.headline, story, brand, page, photo });
     const postId = live ? await publishPhoto(config.graph_version, creds, { caption, image }) : null;
 
     history.push({
       time: new Date(time).toISOString(), url: story.lead.url, title: story.lead.title,
-      related: story.others.map((o) => o.title), group: story.lead.group, topic: story.topic, headline: post.headline, ai: post.ai, postId,
+      related: story.others.map((o) => o.title), group: story.lead.group, topic: story.topic, headline: post.headline, ai: post.ai, photo: photo?.page, postId,
     });
     await writeFile(file, `${JSON.stringify(history.slice(-300), null, 1)}\n`);
     await writeFile(join(dir, `latest-${mode}.jpg`), image);

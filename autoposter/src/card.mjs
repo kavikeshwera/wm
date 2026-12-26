@@ -1,7 +1,7 @@
 // Draws the 1080x1350 post image: a locator map of the country in the story plus the headline.
-// No publisher photos are used, so there is nothing to license.
+// When a free-licensed photo is available it fills the top, with the map as a small inset.
 import { createRequire } from 'node:module';
-import { createCanvas, GlobalFonts } from '@napi-rs/canvas';
+import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas';
 import { geoArea, geoCentroid, geoDistance, geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
 import { countries, findCountry, findState, states } from './places.mjs';
 import { TOPIC_LABELS } from './topics.mjs';
@@ -57,39 +57,22 @@ function mainland(country) {
   return polys.reduce((a, b) => (geoArea(b) > geoArea(a) ? b : a));
 }
 
-export async function renderCard({ headline, story, brand, page = {} }) {
-  const canvas = createCanvas(W, H);
+function drawMap(w, h, cy, { country, state, usa }) {
+  const canvas = createCanvas(w, h);
   const ctx = canvas.getContext('2d');
-  const text = `${story.lead.title} . ${headline}`;
-  const home = page.country ? countries.find((c) => c.properties.name === page.country) : null;
-  const usa = page.country === 'United States of America';
-  const state = usa ? findState(text) ?? findState(story.lead.description) : null;
-  // On a single-country page the map shows the state in the story, or the whole country.
-  const country = state ?? home ?? findCountry(text) ?? findCountry(story.lead.description);
-
-  const head = fit(ctx, headline, W - M * 2, 5);
-  const lead = Math.round(head.size * 1.0);
-  const panelTop = H - (lead * head.lines.length + 268);
-
   ctx.fillStyle = SEA;
-  ctx.fillRect(0, 0, W, H);
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, W, panelTop);
-  ctx.clip();
-
+  ctx.fillRect(0, 0, w, h);
   const projection = geoOrthographic().clipAngle(90).precision(0.3);
-  const cy = (panelTop + 110) / 2;
   if (country) {
     const main = mainland(country);
     const c = geoCentroid(main);
     let reach = 0;
     const rings = main.geometry.type === 'Polygon' ? main.geometry.coordinates : main.geometry.coordinates.flat();
     for (const p of rings[0]) reach = Math.max(reach, geoDistance(c, p));
-    const scale = Math.min(3400, Math.max(480, (cy * 0.62) / Math.sin(Math.min(reach, 1.3))));
-    projection.rotate([-c[0], -c[1]]).scale(scale).translate([W / 2, cy]);
+    const scale = Math.min(3400, Math.max(w * 0.44, (cy * 0.62) / Math.sin(Math.min(reach, 1.3))));
+    projection.rotate([-c[0], -c[1]]).scale(scale).translate([w / 2, cy]);
   } else {
-    projection.rotate([-60, -18]).scale(520).translate([W / 2, cy + 90]);
+    projection.rotate([-60, -18]).scale(w * 0.48).translate([w / 2, cy + w / 12]);
   }
   const path = geoPath(projection, ctx);
   const draw = (obj, fill, stroke, width) => {
@@ -106,13 +89,64 @@ export async function renderCard({ headline, story, brand, page = {} }) {
     if (geoArea(country) < 0.0004) {
       const [x, y] = projection(geoCentroid(country));
       ctx.beginPath();
-      ctx.arc(x, y, 70, 0, Math.PI * 2);
+      ctx.arc(x, y, w > 400 ? 70 : 34, 0, Math.PI * 2);
       ctx.strokeStyle = HOT;
       ctx.lineWidth = 8;
       ctx.stroke();
     }
   }
-  ctx.restore();
+  return canvas;
+}
+
+export async function renderCard({ headline, story, brand, page = {}, photo = null }) {
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext('2d');
+  const text = `${story.lead.title} . ${headline}`;
+  const home = page.country ? countries.find((c) => c.properties.name === page.country) : null;
+  const usa = page.country === 'United States of America';
+  const state = usa ? findState(text) ?? findState(story.lead.description) : null;
+  // On a single-country page the map shows the state in the story, or the whole country.
+  const country = state ?? home ?? findCountry(text) ?? findCountry(story.lead.description);
+
+  const head = fit(ctx, headline, W - M * 2, 5);
+  const lead = Math.round(head.size * 1.0);
+  const panelTop = H - (lead * head.lines.length + 268);
+
+  if (photo) {
+    const img = await loadImage(photo.bytes);
+    const k = Math.max(W / img.width, panelTop / img.height);
+    const [w, h] = [img.width * k, img.height * k];
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, panelTop);
+    ctx.clip();
+    ctx.drawImage(img, (W - w) / 2, (panelTop - h) * 0.4, w, h);
+    ctx.restore();
+    if (state) {
+      const r = 118;
+      const [x, y] = [W - M - r, 56 + r];
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y, r - 7, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(drawMap(r * 2, r * 2, r, { country, state, usa }), x - r, y - r);
+      ctx.restore();
+    }
+    ctx.font = `22px ${BODY}`;
+    let credit = `File photo: ${photo.credit}`;
+    while (ctx.measureText(credit).width > W - 60) credit = `${credit.slice(0, -2).trimEnd()}…`;
+    const cw = ctx.measureText(credit).width + 32;
+    ctx.fillStyle = 'rgba(11,37,69,0.78)';
+    ctx.fillRect(W - cw, panelTop - 42, cw, 42);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(credit, W - cw + 16, panelTop - 14);
+  } else {
+    ctx.drawImage(drawMap(W, panelTop, (panelTop + 110) / 2, { country, state, usa }), 0, 0);
+  }
 
   ctx.fillStyle = INK;
   ctx.fillRect(0, panelTop, W, H - panelTop);
