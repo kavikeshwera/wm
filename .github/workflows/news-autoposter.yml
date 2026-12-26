@@ -11,6 +11,10 @@ on:
         type: choice
         options: [preview, live]
         default: preview
+      request:
+        description: 'optional: name of a file in autoposter/requests to post instead of a news story'
+        type: string
+        default: ''
   # Code changes only ever produce a preview.
   push:
     paths: ['autoposter/**', '.github/workflows/news-autoposter.yml']
@@ -64,11 +68,12 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           EVENT: ${{ github.event_name }}
           MODE: ${{ inputs.mode }}
+          REQUEST: ${{ inputs.request }}
         run: |
           case "$EVENT:$MODE" in
             schedule:*) node src/run.mjs ;;
-            workflow_dispatch:live) node src/run.mjs --now ;;
-            *) node src/run.mjs --preview ;;
+            workflow_dispatch:live) node src/run.mjs --now ${REQUEST:+"--request=$REQUEST"} ;;
+            *) node src/run.mjs --preview ${REQUEST:+"--request=$REQUEST"} ;;
           esac
 
       - name: Save post history

@@ -10,6 +10,8 @@ import { getPage, publishPhoto, recentMessages } from './facebook.mjs';
 const args = new Set(process.argv.slice(2));
 const forcePreview = args.has('--preview');
 const now = args.has('--now');
+// --request=name publishes requests/name.json, a post somebody asked for, instead of picking a story.
+const request = process.argv.find((a) => a.startsWith('--request='))?.slice(10);
 const stateDir = resolve(process.env.STATE_DIR ?? 'state');
 const config = JSON.parse(await readFile(new URL('../config.json', import.meta.url), 'utf8'));
 
@@ -26,6 +28,19 @@ function readCredentials() {
   return pages;
 }
 
+async function requestedPost(name) {
+  if (!/^[a-z0-9-]+$/.test(name)) throw new Error('A request name may only use a-z, 0-9 and dashes.');
+  const r = JSON.parse(await readFile(new URL(`../requests/${name}.json`, import.meta.url), 'utf8'));
+  const res = await fetch(r.photo.url, { signal: AbortSignal.timeout(60_000) });
+  if (!res.ok) throw new Error(`The photo could not be downloaded: HTTP ${res.status}`);
+  return {
+    pageId: r.page,
+    post: { headline: r.headline, summary: r.summary, hashtags: r.hashtags, ai: true },
+    story: { lead: { url: r.url, title: r.headline, description: '', outlet: r.outlet, group: 'request', time: Date.now() }, others: [], topic: r.topic, label: r.label },
+    photo: { bytes: Buffer.from(await res.arrayBuffer()), credit: r.photo.credit, label: 'Image', zoom: r.photo.zoom },
+  };
+}
+
 const loadHistory = async (file) => {
   try { return JSON.parse(await readFile(file, 'utf8')); } catch (err) {
     if (err.code === 'ENOENT') return [];
@@ -33,7 +48,7 @@ const loadHistory = async (file) => {
   }
 };
 
-async function runPage(page, creds) {
+async function runPage(page, creds, asked) {
   const live = Boolean(creds?.id && creds?.token) && !forcePreview;
   const mode = live ? 'live' : 'preview';
   const dir = join(stateDir, page.id);
@@ -59,18 +74,7 @@ async function runPage(page, creds) {
     onPage = await recentMessages(config.graph_version, creds);
   }
 
-  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history: live ? history : history.slice(-3) });
-  log(`Eligible stories: ${stories.length}`);
-  stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}] ${s.lead.title} (${s.lead.outlet})`));
-
-  for (const story of stories.slice(0, 5)) {
-    if (onPage.some((m) => m.includes(cleanLink(story.lead.url)))) continue;
-    const post = await writePost(story, page, { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log });
-    if (!post) { log(`Skipped: ${story.lead.title}`); continue; }
-
-    const [photo] = await findPhotos(post.photoSearches, post.headline, {
-      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used: new Set(history.map((h) => h.photo)), log,
-    });
+  const publish = async (story, post, photo) => {
     const caption = buildCaption(post, story, page, photo);
     const image = await renderCard({ headline: post.headline, story, brand, page, photo });
     const postId = live ? await publishPhoto(config.graph_version, creds, { caption, image }) : null;
@@ -83,6 +87,27 @@ async function runPage(page, creds) {
     await writeFile(join(dir, `latest-${mode}.jpg`), image);
     await writeFile(join(dir, `latest-${mode}.txt`), `${caption}\n`);
     log(live ? `Published ${postId}: ${post.headline}` : `Preview saved: ${post.headline}`);
+  };
+
+  if (asked) {
+    const link = cleanLink(asked.story.lead.url);
+    if (onPage.some((m) => m.includes(link)) || (live && history.some((h) => h.url === asked.story.lead.url))) return log('This link was already posted.');
+    return publish(asked.story, asked.post, asked.photo);
+  }
+
+  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history: live ? history : history.slice(-3) });
+  log(`Eligible stories: ${stories.length}`);
+  stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}] ${s.lead.title} (${s.lead.outlet})`));
+
+  for (const story of stories.slice(0, 5)) {
+    if (onPage.some((m) => m.includes(cleanLink(story.lead.url)))) continue;
+    const post = await writePost(story, page, { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log });
+    if (!post) { log(`Skipped: ${story.lead.title}`); continue; }
+
+    const [photo] = await findPhotos(post.photoSearches, post.headline, {
+      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used: new Set(history.map((h) => h.photo)), log,
+    });
+    await publish(story, post, photo);
     return;
   }
   log('No suitable new story this time.');
@@ -92,9 +117,10 @@ await mkdir(stateDir, { recursive: true });
 let failed = false;
 try {
   const credentials = readCredentials();
-  for (const page of config.pages.filter((p) => p.enabled)) {
+  const asked = request ? await requestedPost(request) : null;
+  for (const page of config.pages.filter((p) => p.enabled && (!asked || p.id === asked.pageId))) {
     try {
-      await runPage(page, credentials[page.id]);
+      await runPage(page, credentials[page.id], asked);
     } catch (err) {
       failed = true;
       log(`[${page.id}] FAILED: ${err.message}`);
