@@ -11,6 +11,12 @@ GitHub starts it twice an hour. When 110 minutes have passed since the last post
 4. Draws an image with a map of the state in the story. It adds a real file photo when a free one fits (public domain, CC0 or CC BY, credited), and never uses publishers' photos.
 5. Posts it with a credit and link to the source.
 
+## Daily Reel
+
+Once a day, between 5 PM and 11 PM US Eastern time, it also makes a vertical video of under a minute with stock clips, captions and a computer voice, and publishes it with Facebook's AI label. Set `reel.enabled` to `false` in `config.json` to stop only the Reels.
+
+## Good to know
+
 Without the `FB_PAGES` secret it only saves previews. Without `GEMINI_API_KEY` it posts the source's headline and link, with no summary.
 
 See the newest post, preview and run log on the `autoposter-state` branch.

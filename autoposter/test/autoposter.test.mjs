@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanText, parseFeed } from '../src/feeds.mjs';
+import { isDue } from '../src/reel-state.mjs';
 import { rankStories, sameStory, tokens } from '../src/select.mjs';
 import { buildCaption, findProblem, writePost } from '../src/write.mjs';
 import { creditOf, licenceOk, usable } from '../src/photos.mjs';
@@ -103,4 +104,13 @@ test('photos: only reusable licences, with a credit', () => {
   assert.ok(!usable({ ...p, author: '' }, new Set()));
   assert.equal(creditOf(p), 'Jane Doe / CC BY 4.0 / Flickr');
   assert.equal(creditOf({ ...p, licence: 'Pixabay licence', via: 'Pixabay' }), 'Jane Doe / Pixabay');
+});
+
+test('reel: due once a day in the evening, Eastern time', () => {
+  const o = { timezone: 'America/New_York', hours: [17, 23] };
+  const evening = Date.parse('2026-12-27T00:30:00Z'); // 7:30 PM on Dec 26
+  assert.equal(isDue([], { ...o, now: evening }), true);
+  assert.equal(isDue([], { ...o, now: Date.parse('2026-12-26T14:00:00Z') }), false);
+  assert.equal(isDue([{ time: '2026-12-26T14:40:00Z' }], { ...o, now: evening }), false);
+  assert.equal(isDue([{ time: '2026-12-26T02:00:00Z' }], { ...o, now: evening }), true);
 });
