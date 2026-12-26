@@ -31,11 +31,16 @@
         "The Hill",
         "Politico",
         "Ars Technica",
-        "The Verge"
+        "The Verge",
+        "CBS US",
+        "CBS Health",
+        "ABC US",
+        "CNBC Economy",
+        "NPR National"
       ],
       "min_publishers": 2,
-      "max_age_hours": 14,
-      "same_story_hours": 36,
+      "max_age_hours": 24,
+      "same_story_hours": 48,
       "max_posts_per_day": 8,
       "min_minutes_between_posts": 75,
       "ai_label": "Summary written with AI from the reports listed above.",
@@ -69,6 +74,46 @@
         {
           "name": "NPR Business",
           "url": "https://feeds.npr.org/1006/rss.xml"
+        },
+        {
+          "name": "Google US",
+          "url": "https://news.google.com/rss/headlines/section/topic/NATION?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "Google Business",
+          "url": "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "Google Health",
+          "url": "https://news.google.com/rss/headlines/section/topic/HEALTH?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "Google Science",
+          "url": "https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "Google Technology",
+          "url": "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "CBS US",
+          "url": "https://www.cbsnews.com/latest/rss/us"
+        },
+        {
+          "name": "CBS Health",
+          "url": "https://www.cbsnews.com/latest/rss/health"
+        },
+        {
+          "name": "ABC US",
+          "url": "https://feeds.abcnews.com/abcnews/usheadlines"
+        },
+        {
+          "name": "CNBC Economy",
+          "url": "https://www.cnbc.com/id/20910258/device/rss/rss.html"
+        },
+        {
+          "name": "NPR National",
+          "url": "https://feeds.npr.org/1003/rss.xml"
         }
       ],
       "prefer_topics": [
@@ -80,12 +125,14 @@
       ],
       "limit_topics": [
         "politics",
-        "crime"
+        "crime",
+        "conflict"
       ],
       "max_limited_per_day": 2,
       "default_hashtags": [
         "USNews"
-      ]
+      ],
+      "min_publishers_preferred": 1
     }
   ]
 }

@@ -1,6 +1,7 @@
-// Rough headline topics, used to favour useful stories and hold back politics and crime.
+// Rough headline topics, used to favour useful stories and hold back politics, crime and conflict.
 const TOPICS = [
   ['crime', /\b(shoot\w*|shot|gunman|gunfire|stabb\w*|murder\w*|homicide|kill(s|ed|ing|er)?|kidnap\w*|rap(e|ed|ist)|sexual\w*|assault\w*|abus\w*|suspects?|arrest\w*|charged with|sentenced|manslaughter|massacre|terror\w*)\b/i],
+  ['conflict', /\b(warships?|troops|military|missiles?|airstrikes?|strikes? on|soldiers?|navy|war|ceasefire|hostages?)\b/i],
   ['recall', /\brecall(s|ed|ing)?\b/i],
   ['weather', /\b(storms?|tornado\w*|hurricane\w*|blizzard\w*|snow\w*|flood\w*|wildfires?|heat wave|cold snap|weather|earthquakes?|ice storm|power outages?)\b/i],
   ['politics', /\b(trump|vance|biden|harris|newsom|democrats?|democratic|republicans?|gop|maga|senat\w*|congress\w*|house (speaker|panel|vote)|white house|election\w*|midterms?|campaign|partisan|impeach\w*|supreme court|immigration|ice agents?|abortion|governor|pentagon|deport\w*|shutdown)\b/i],

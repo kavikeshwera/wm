@@ -70,7 +70,9 @@ export function rankStories(items, page, { now = Date.now(), history = [] } = {}
         if (!kept || (kept !== lead && other.description.length > kept.description.length)) byPublisher.set(other.publisher, other);
       }
     }
-    if (byPublisher.size < page.min_publishers) continue;
+    // Everyday topics may run on one trusted outlet; anything else needs independent confirmation.
+    const needed = preferred.has(topic) ? page.min_publishers_preferred ?? page.min_publishers : page.min_publishers;
+    if (byPublisher.size < needed) continue;
 
     const threat = classifyByKeyword(lead.title);
     const ageHours = (now - lead.time) / 3_600_000;

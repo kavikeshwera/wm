@@ -6,7 +6,7 @@ It runs on GitHub Actions, so no computer or server has to stay on.
 Every 2 hours, from 6:47 AM to 10:47 PM US Eastern time (17:17 to 09:17 in Sri Lanka), it:
 
 1. Reads the feeds and groups reports of the same event.
-2. Picks the biggest US story that at least 2 different publishers carry and the Page has not posted. It favors money, weather, recalls, health and technology, and posts at most 2 politics or crime stories a day.
+2. Picks the biggest US story the Page has not posted. It favors money, weather, recalls, health and technology, which can run on one major outlet. Other stories need 2 publishers, and at most 2 a day may be politics, crime or conflict.
 3. Writes a headline and short summary with Gemini, and rejects drafts with invented numbers or copied sentences.
 4. Draws an image with a map of the state in the story. Publisher photos are never used.
 5. Posts it with a credit and link to the source.

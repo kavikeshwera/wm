@@ -55,8 +55,8 @@ async function runPage(page, creds) {
   }
 
   const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history });
-  log(`Stories carried by ${page.min_publishers}+ publishers: ${stories.length}`);
-  stories.slice(0, 8).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}] ${s.lead.title} (${s.lead.outlet})`));
+  log(`Eligible stories: ${stories.length}`);
+  stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}] ${s.lead.title} (${s.lead.outlet})`));
 
   for (const story of stories.slice(0, 5)) {
     if (onPage.some((m) => m.includes(cleanLink(story.lead.url)))) continue;
