@@ -1,8 +1,11 @@
 // Finds a real, free-to-reuse photo for a story. Only public domain, CC0 and CC BY images are accepted,
 // Gemini looks at the candidates before one is used, and the credit is always shown.
 const UA = 'WorldMonitor-Autoposter/1.0 (https://github.com/kavikeshwera/wm)';
+const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 const get = async (url) => {
-  const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20_000) });
+  const load = () => fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20_000) });
+  let res = await load();
+  if (res.status === 429) { await pause(8000); res = await load(); }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res;
 };
@@ -48,13 +51,14 @@ export function usable(p, used) {
   return !p.year || p.year >= 2008;
 }
 
-const PICK = { type: 'OBJECT', properties: { pick: { type: 'INTEGER' }, reason: { type: 'STRING' } }, required: ['pick', 'reason'] };
+const PICK = { type: 'OBJECT', properties: { picks: { type: 'ARRAY', items: { type: 'INTEGER' } }, reason: { type: 'STRING' } }, required: ['picks', 'reason'] };
 
-async function choose(candidates, headline, { key, models }) {
-  const parts = [{ text: `Choose a file photo for this news headline: ${JSON.stringify(headline)}
-Reply with the number of the best photo, or 0 if none is good. Good means: clearly about the subject, sharp, modern, attractive on a phone.
+async function choose(candidates, headline, { key, models, country }) {
+  const parts = [{ text: `Choose file photos for this news headline: ${JSON.stringify(headline)}
+Reply with the numbers of up to 3 good photos in picks, best first, or an empty list if none is good. Good means: clearly about the subject, sharp, modern, attractive on a phone.
 Reject any photo that has a recognizable person as its subject, shows injury, death or a weapon pointed at people, has a watermark or large text,
-is a map, chart, logo or scan, shows the wrong country, or could make readers believe something false about the story.` }];
+is a map, chart, logo, scan, screenshot, illustration or computer-generated picture, or could make readers believe something false about the story.${country ? `
+The story is about ${country}. Read every sign, board, flag, plate and photo title: reject any photo that shows or names a place, airline route or language from another country.` : ''}` }];
   candidates.forEach((c, i) => parts.push({ text: `Photo ${i + 1}: ${c.title}` }, { inlineData: { mimeType: c.type, data: c.bytes.toString('base64') } }));
   for (const model of models) {
     try {
@@ -70,7 +74,7 @@ is a map, chart, logo or scan, shows the wrong country, or could make readers be
       return JSON.parse(text);
     } catch { /* try the next model */ }
   }
-  return { pick: 0, reason: 'Gemini could not look at the photos' };
+  return { picks: [], reason: 'Gemini could not look at the photos' };
 }
 
 export const creditOf = (p) => {
@@ -78,12 +82,13 @@ export const creditOf = (p) => {
   return [name, /^cc by/i.test(p.licence) ? p.licence : p.licence.replace(/^pdm?.*/i, 'Public domain'), p.via].filter(Boolean).join(' / ');
 };
 
-// Returns { bytes, credit, page } or null. A photo is a bonus: any failure means the map image is used instead.
-export async function findPhoto(queries, headline, { key, models, used = new Set(), log = console.log }) {
-  if (!key || !queries?.length) return null;
+// Returns up to `count` of { bytes, credit, page }. A photo is a bonus: any failure means the map image is used instead.
+export async function findPhotos(queries, headline, { key, models, country, count = 1, used = new Set(), log = console.log }) {
+  if (!key || !queries?.length) return [];
   try {
     const pool = new Map();
-    for (const q of queries.slice(0, 3)) {
+    for (const [n, q] of queries.slice(0, 3).entries()) {
+      if (n) await pause(1500);
       const results = await Promise.allSettled([commons(q), openverse(q)]);
       results.forEach((r) => { if (r.status === 'rejected') log(`Photo search problem: ${r.reason.message}`); });
       // A few from each source and search, so one bad query cannot fill the shortlist.
@@ -96,14 +101,19 @@ export async function findPhoto(queries, headline, { key, models, used = new Set
         shortlist.push({ ...p, type: res.headers.get('content-type')?.split(';')[0] ?? 'image/jpeg', bytes: Buffer.from(await res.arrayBuffer()) });
       } catch { /* skip photos that do not load */ }
     }
-    if (!shortlist.length) { log(`No free photo found for: ${queries.join(' | ')}`); return null; }
-    const { pick, reason } = await choose(shortlist, headline, { key, models });
-    const chosen = shortlist[pick - 1];
-    log(`Photo: ${chosen ? `${chosen.title} (${chosen.licence})` : 'none'} of ${shortlist.length}. ${reason}`);
-    if (!chosen) return null;
-    return { bytes: Buffer.from(await (await get(chosen.image)).arrayBuffer()), credit: creditOf(chosen), page: chosen.page };
+    if (!shortlist.length) { log(`No free photo found for: ${queries.join(' | ')}`); return []; }
+    const { picks, reason } = await choose(shortlist, headline, { key, models, country });
+    const chosen = [...new Set(picks)].map((n) => shortlist[n - 1]).filter(Boolean).slice(0, count);
+    log(`Photo: ${chosen.map((c) => `${c.title} (${c.licence})`).join(' + ') || 'none'} of ${shortlist.length}. ${reason}`);
+    const photos = [];
+    for (const c of chosen) {
+      try {
+        photos.push({ bytes: Buffer.from(await (await get(c.image)).arrayBuffer()), credit: creditOf(c), page: c.page });
+      } catch (err) { log(`Photo did not load: ${err.message}`); }
+    }
+    return photos;
   } catch (err) {
     log(`Photo skipped: ${err.message}`);
-    return null;
+    return [];
   }
 }

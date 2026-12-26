@@ -1,0 +1,54 @@
+name: News Reel (preview only)
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['autoposter/src/reel.mjs', '.github/workflows/news-reel.yml']
+
+concurrency:
+  group: news-reel
+  cancel-in-progress: true
+
+permissions:
+  contents: write # stores the finished video on the reel-preview branch
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: autoposter/package-lock.json
+      - run: npm ci --ignore-scripts
+        working-directory: autoposter
+      - name: Install video and voice tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q piper-tts
+          mkdir -p "$RUNNER_TEMP/voices"
+          # LJ Speech voice: trained on public domain recordings.
+          "$RUNNER_TEMP/venv/bin/python" -m piper.download_voices --data-dir "$RUNNER_TEMP/voices" en_US-ljspeech-high
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Make the Reel
+        working-directory: autoposter
+        env:
+          NODE_NO_WARNINGS: '1'
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIPER_VOICE: en_US-ljspeech-high
+          PIPER_DIR: ${{ runner.temp }}/voices
+          REEL_DIR: ${{ runner.temp }}/reel
+        run: node src/reel.mjs 2>&1 | tee "$RUNNER_TEMP/run.txt"; exit "${PIPESTATUS[0]}"
+      - name: Save the preview
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+          cp ../run.txt . 2>/dev/null || true
+          cp ../reel/reel.mp4 ../reel/*.txt . 2>/dev/null || true
+          git init -q && git add -A
+          git -c user.name='news-autoposter' -c user.email='actions@users.noreply.github.com' commit -qm 'Reel preview'
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:refs/heads/reel-preview
