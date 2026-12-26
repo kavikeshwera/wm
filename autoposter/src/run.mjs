@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { loadItems } from './feeds.mjs';
 import { rankStories } from './select.mjs';
 import { buildCaption, cleanLink, writePost } from './write.mjs';
-import { findPhoto } from './photos.mjs';
+import { findPhotos } from './photos.mjs';
 import { renderCard } from './card.mjs';
 import { getPage, publishPhoto, recentMessages } from './facebook.mjs';
 
@@ -64,8 +64,8 @@ async function runPage(page, creds) {
     const post = await writePost(story, page, { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log });
     if (!post) { log(`Skipped: ${story.lead.title}`); continue; }
 
-    const photo = await findPhoto(post.photoSearches, post.headline, {
-      key: process.env.GEMINI_API_KEY, models: config.gemini_models, used: new Set(history.map((h) => h.photo)), log,
+    const [photo] = await findPhotos(post.photoSearches, post.headline, {
+      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: page.country, used: new Set(history.map((h) => h.photo)), log,
     });
     const caption = buildCaption(post, story, page, photo);
     const image = await renderCard({ headline: post.headline, story, brand, page, photo });
