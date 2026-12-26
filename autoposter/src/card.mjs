@@ -118,7 +118,7 @@ export function chip(ctx, text, x, y, size) {
 // The layout big news Pages use: one photo edge to edge, a dark fade, and the headline on top of it.
 async function photoCard(canvas, ctx, { headline, story, brand, page, photo, country, state, home, usa }) {
   const img = await loadImage(photo.bytes);
-  const k = Math.max(W / img.width, H / img.height);
+  const k = Math.max(W / img.width, H / img.height) * (photo.zoom ?? 1);
   ctx.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
   const head = fit(ctx, headline, W - M * 2, 4, 96);
   const top = H - 112 - head.size * 1.04 * head.lines.length;
@@ -153,8 +153,9 @@ async function photoCard(canvas, ctx, { headline, story, brand, page, photo, cou
 
   ctx.font = `28px ${BODY}`;
   const date = new Date(story.lead.time).toLocaleDateString(usa ? 'en-US' : 'en-GB', { month: 'short', day: 'numeric', timeZone: page.timezone ?? 'UTC' });
-  ctx.fillText(`${story.lead.outlet}, ${date}`, M, H - 48);
-  const left = M + ctx.measureText(`${story.lead.outlet}, ${date}`).width + 40;
+  const source = story.lead.group === 'request' ? `Source: ${story.lead.outlet}` : `${story.lead.outlet}, ${date}`;
+  ctx.fillText(source, M, H - 48);
+  const left = M + ctx.measureText(source).width + 40;
   ctx.font = `20px ${BODY}`;
   ctx.fillStyle = '#b9cad8';
   let credit = `${photo.label ?? 'File photo'}: ${photo.credit}`;

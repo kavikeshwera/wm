@@ -37,7 +37,7 @@ async function requestedPost(name) {
     pageId: r.page,
     post: { headline: r.headline, summary: r.summary, hashtags: r.hashtags, ai: true },
     story: { lead: { url: r.url, title: r.headline, description: '', outlet: r.outlet, group: 'request', time: Date.now() }, others: [], topic: r.topic, label: r.label },
-    photo: { bytes: Buffer.from(await res.arrayBuffer()), credit: r.photo.credit, label: 'Image' },
+    photo: { bytes: Buffer.from(await res.arrayBuffer()), credit: r.photo.credit, label: 'Image', zoom: r.photo.zoom },
   };
 }
 
