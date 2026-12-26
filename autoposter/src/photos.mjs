@@ -2,10 +2,10 @@
 // Gemini looks at the candidates before one is used, and the credit is always shown.
 const UA = 'WorldMonitor-Autoposter/1.0 (https://github.com/kavikeshwera/wm)';
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
-const get = async (url) => {
+const get = async (url, retry = true) => {
   const load = () => fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(20_000) });
   let res = await load();
-  if (res.status === 429) { await pause(8000); res = await load(); }
+  if (retry && res.status === 429) { await pause(8000); res = await load(); }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res;
 };
@@ -14,10 +14,11 @@ const plain = (html) => String(html ?? '').replace(/<[^>]*>/g, ' ').replace(/&[a
 // ShareAlike, NonCommercial and NoDerivatives do not fit a cropped image on a Page that may earn money.
 export const licenceOk = (name) => /^(cc0\b.*|public domain|pdm?( .*)?|cc by \d\.\d( [a-z-]+)?)$/i.test(name.trim());
 
-async function commons(query) {
+// `licence` is a Commons search filter: "unrestricted" is public domain and CC0, "attribution" is CC BY.
+async function commons(query, licence) {
   const url = new URL('https://commons.wikimedia.org/w/api.php');
   url.search = new URLSearchParams({
-    action: 'query', format: 'json', generator: 'search', gsrnamespace: '6', gsrlimit: '20', gsrsearch: `${query} filetype:bitmap`,
+    action: 'query', format: 'json', generator: 'search', gsrnamespace: '6', gsrlimit: '20', gsrsearch: `${query} filetype:bitmap fileres:>1000 haslicense:${licence}`,
     prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1600',
   });
   const body = await (await get(url)).json();
@@ -33,10 +34,14 @@ async function commons(query) {
   });
 }
 
+// Openverse limits visitors by address and GitHub's servers share theirs, so it is a bonus source: one refusal ends it for the run.
+let openverseOff = false;
 async function openverse(query) {
+  if (openverseOff) return [];
   const url = new URL('https://api.openverse.org/v1/images/');
   url.search = new URLSearchParams({ q: query, license: 'cc0,pdm,by', category: 'photograph', page_size: '15', mature: 'false' });
-  const body = await (await get(url)).json();
+  let body;
+  try { body = await (await get(url, false)).json(); } catch { openverseOff = true; return []; }
   return (body.results ?? []).map((r) => ({
     image: r.url, small: r.thumbnail, page: r.foreign_landing_url, width: r.width, height: r.height, jpeg: true, title: r.title ?? '',
     licence: r.license === 'by' ? `CC BY ${r.license_version}` : r.license === 'cc0' ? 'CC0' : 'Public domain',
@@ -89,7 +94,7 @@ export async function findPhotos(queries, headline, { key, models, country, coun
     const pool = new Map();
     for (const [n, q] of queries.slice(0, 3).entries()) {
       if (n) await pause(1500);
-      const results = await Promise.allSettled([commons(q), openverse(q)]);
+      const results = await Promise.allSettled([commons(q, 'unrestricted'), commons(q, 'attribution'), openverse(q)]);
       results.forEach((r) => { if (r.status === 'rejected') log(`Photo search problem: ${r.reason.message}`); });
       // A few from each source and search, so one bad query cannot fill the shortlist.
       for (const r of results) if (r.status === 'fulfilled') r.value.filter((p) => usable(p, used)).slice(0, 3).forEach((p) => pool.set(p.page, p));
