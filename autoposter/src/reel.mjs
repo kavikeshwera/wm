@@ -18,7 +18,7 @@ const PEACH = '#ffb199';
 const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
 // Whole sentences only, up to about 12 seconds of speech.
-export function spokenText(summary, maxWords = 34) {
+export function spokenText(summary, maxWords = 42) {
   const sentences = summary.match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]+/g) ?? [summary];
   let out = sentences[0].trim();
   for (const s of sentences.slice(1)) {
