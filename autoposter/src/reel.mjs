@@ -212,11 +212,12 @@ async function main() {
   const page = config.pages.find((p) => p.id === 'news');
   const gemini = { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log: note };
 
-  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page)
-    .filter((s) => !page.limit_topics.includes(s.topic));
-  // One story per topic first, then the rest, so a Reel is not all weather or all technology.
+  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page).filter((s) => s.topic !== 'crime');
+  // Different topics first, everyday ones before politics and conflict, then second stories to fill up.
   const seen = new Set();
-  const mixed = [...stories.filter((s) => !seen.has(s.topic) && seen.add(s.topic)), ...stories].filter((s, i, a) => a.indexOf(s) === i);
+  const first = stories.filter((s) => !seen.has(s.topic) && seen.add(s.topic));
+  const limited = (s) => page.limit_topics.includes(s.topic);
+  const mixed = [...first.filter((s) => !limited(s)), ...first.filter(limited), ...stories.filter((s) => !first.includes(s) && !limited(s) && s.topic !== 'weather')];
   const scenes = [];
   const used = new Set();
   for (const story of mixed) {

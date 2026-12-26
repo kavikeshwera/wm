@@ -48,6 +48,10 @@ export function rankStories(items, page, { now = Date.now(), history = [] } = {}
   const limitedToday = history.filter((h) => limited.has(h.topic) && now - Date.parse(h.time) < 86_400_000).length;
   const limitReached = limitedToday >= (page.max_limited_per_day ?? Infinity);
 
+  // Each recent post on a topic makes the next one on it less likely, so the Page does not turn into one long storm.
+  const topicCount = {};
+  for (const h of history) if (h.topic && now - Date.parse(h.time) < 86_400_000) topicCount[h.topic] = (topicCount[h.topic] ?? 0) + 1;
+
   const stories = [];
   for (const lead of fresh) {
     if (!leads.has(lead.feed) || lead.viaGoogle) continue;
@@ -83,6 +87,7 @@ export function rankStories(items, page, { now = Date.now(), history = [] } = {}
       publishers: byPublisher.size,
       score: byPublisher.size * 5 + WEIGHT[threat.level] - ageHours * 0.6 
         + (preferred.has(topic) ? 8 : 0) - (limited.has(topic) ? 12 : 0)
+        - (topicCount[topic] ?? 0) * 4
         - ((topic ? topic === history.at(-1)?.topic : lead.group === lastGroup) ? 3 : 0),
     });
   }
