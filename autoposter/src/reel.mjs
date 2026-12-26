@@ -186,7 +186,7 @@ async function main() {
     if (scenes.length === 4) break;
     const post = await writePost(story, page, gemini);
     if (!post?.ai) continue;
-    const [pic, pic2] = await findPhotos(post.photoSearches, post.headline, { ...gemini, country: page.country, count: 2, used });
+    const [pic, pic2] = await findPhotos(post.photoSearches, post.headline, { ...gemini, country: page.country, pixabay: process.env.PIXABAY_API_KEY, count: 2, used });
     if (!pic) continue;
     [pic, pic2].forEach((x) => x && used.add(x.page));
     const text = spokenText(post.summary);

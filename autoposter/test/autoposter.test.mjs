@@ -102,4 +102,5 @@ test('photos: only reusable licences, with a credit', () => {
   assert.ok(!usable(p, new Set(['p'])));
   assert.ok(!usable({ ...p, author: '' }, new Set()));
   assert.equal(creditOf(p), 'Jane Doe / CC BY 4.0 / Flickr');
+  assert.equal(creditOf({ ...p, licence: 'Pixabay licence', via: 'Pixabay' }), 'Jane Doe / Pixabay');
 });

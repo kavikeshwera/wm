@@ -43,6 +43,10 @@ async function runPage(page, creds) {
   const time = Date.now();
   log(`\n[${page.id}] ${live ? 'LIVE' : 'PREVIEW: nothing will be sent to Facebook'}`);
 
+  // GitHub may start a run hours late, so the Page's own clock decides whether posting is allowed.
+  const hour = Number(new Date(time).toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: page.timezone ?? 'UTC' }));
+  if (!now && live && page.post_hours && (hour < page.post_hours[0] || hour >= page.post_hours[1])) return log('Outside posting hours.');
+
   const today = history.filter((h) => time - Date.parse(h.time) < 86_400_000).length;
   const sinceLast = (time - Date.parse(history.at(-1)?.time ?? 0)) / 60_000;
   if (!now && live && today >= page.max_posts_per_day) return log('Daily limit reached.');
@@ -65,7 +69,7 @@ async function runPage(page, creds) {
     if (!post) { log(`Skipped: ${story.lead.title}`); continue; }
 
     const [photo] = await findPhotos(post.photoSearches, post.headline, {
-      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: page.country, used: new Set(history.map((h) => h.photo)), log,
+      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used: new Set(history.map((h) => h.photo)), log,
     });
     const caption = buildCaption(post, story, page, photo);
     const image = await renderCard({ headline: post.headline, story, brand, page, photo });

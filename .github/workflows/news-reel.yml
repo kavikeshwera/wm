@@ -39,6 +39,7 @@ jobs:
         env:
           NODE_NO_WARNINGS: '1'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           PIPER_VOICE: en_US-ljspeech-high
           PIPER_DIR: ${{ runner.temp }}/voices
           REEL_DIR: ${{ runner.temp }}/reel

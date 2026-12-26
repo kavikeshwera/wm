@@ -12,7 +12,7 @@ const get = async (url, retry = true) => {
 const plain = (html) => String(html ?? '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
 
 // ShareAlike, NonCommercial and NoDerivatives do not fit a cropped image on a Page that may earn money.
-export const licenceOk = (name) => /^(cc0\b.*|public domain|pdm?( .*)?|cc by \d\.\d( [a-z-]+)?)$/i.test(name.trim());
+export const licenceOk = (name) => /^(cc0\b.*|public domain|pdm?( .*)?|cc by \d\.\d( [a-z-]+)?|pixabay licence)$/i.test(name.trim());
 
 // `licence` is a Commons search filter: "unrestricted" is public domain and CC0, "attribution" is CC BY.
 async function commons(query, licence) {
@@ -46,6 +46,20 @@ async function openverse(query) {
     image: r.url, small: r.thumbnail, page: r.foreign_landing_url, width: r.width, height: r.height, jpeg: true, title: r.title ?? '',
     licence: r.license === 'by' ? `CC BY ${r.license_version}` : r.license === 'cc0' ? 'CC0' : 'Public domain',
     author: plain(r.creator), restricted: false, year: null, via: r.source === 'flickr' ? 'Flickr' : 'Openverse',
+  }));
+}
+
+// Needs a free key. Pixabay also hosts AI pictures, which are left out.
+async function pixabay(query, key) {
+  if (!key) return [];
+  const url = new URL('https://pixabay.com/api/');
+  url.search = new URLSearchParams({ key, q: query.slice(0, 100), image_type: 'photo', safesearch: 'true', min_width: '1000', per_page: '15' });
+  let body;
+  // The key is part of the address, so errors must never repeat it.
+  try { body = await (await get(url)).json(); } catch { throw new Error('Pixabay did not answer'); }
+  return (body.hits ?? []).filter((h) => !h.isAiGenerated && !/\bai[- ]generated\b/i.test(h.tags ?? '')).map((h) => ({
+    image: h.largeImageURL, small: h.webformatURL, page: h.pageURL, width: h.imageWidth, height: h.imageHeight, jpeg: true, title: h.tags ?? '',
+    licence: 'Pixabay licence', author: plain(h.user), restricted: false, year: null, via: 'Pixabay',
   }));
 }
 
@@ -83,18 +97,19 @@ The story is about ${country}. Read every sign, board, flag, plate and photo tit
 }
 
 export const creditOf = (p) => {
+  if (p.via === 'Pixabay') return `${p.author} / Pixabay`;
   const name = p.author.length > 60 ? `${p.author.slice(0, 57)}…` : p.author;
   return [name, /^cc by/i.test(p.licence) ? p.licence : p.licence.replace(/^pdm?.*/i, 'Public domain'), p.via].filter(Boolean).join(' / ');
 };
 
 // Returns up to `count` of { bytes, credit, page }. A photo is a bonus: any failure means the map image is used instead.
-export async function findPhotos(queries, headline, { key, models, country, count = 1, used = new Set(), log = console.log }) {
+export async function findPhotos(queries, headline, { key, models, country, pixabay: pixabayKey, count = 1, used = new Set(), log = console.log }) {
   if (!key || !queries?.length) return [];
   try {
     const pool = new Map();
     for (const [n, q] of queries.slice(0, 3).entries()) {
       if (n) await pause(1500);
-      const results = await Promise.allSettled([commons(q, 'unrestricted'), commons(q, 'attribution'), openverse(q)]);
+      const results = await Promise.allSettled([pixabay(q, pixabayKey), commons(q, 'unrestricted'), commons(q, 'attribution'), openverse(q)]);
       results.forEach((r) => { if (r.status === 'rejected') log(`Photo search problem: ${r.reason.message}`); });
       // A few from each source and search, so one bad query cannot fill the shortlist.
       for (const r of results) if (r.status === 'fulfilled') r.value.filter((p) => usable(p, used)).slice(0, 3).forEach((p) => pool.set(p.page, p));
