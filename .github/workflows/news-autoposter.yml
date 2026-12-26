@@ -2,8 +2,8 @@ name: News Autoposter
 
 on:
   schedule:
-    # Every 2 hours, 6:47 AM to 10:47 PM US Eastern in winter, one hour later in summer (cron is UTC).
-    - cron: '47 1,3,11-23/2 * * *'
+    # Checks twice an hour because GitHub delays and drops runs. config.json decides when a post is really due.
+    - cron: '13,43 * * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -61,6 +61,7 @@ jobs:
           STATE_DIR: ${{ runner.temp }}/state
           FB_PAGES: ${{ github.event_name != 'push' && secrets.FB_PAGES || '' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           EVENT: ${{ github.event_name }}
           MODE: ${{ inputs.mode }}
         run: |

@@ -3,7 +3,7 @@
 Posts US news to a Facebook Page, using the RSS feeds World Monitor already lists.
 It runs on GitHub Actions, so no computer or server has to stay on.
 
-Every 2 hours, from 6:47 AM to 10:47 PM US Eastern time (17:17 to 09:17 in Sri Lanka), it:
+GitHub starts it twice an hour. When 110 minutes have passed since the last post, and it is between 6 AM and 11 PM US Eastern time (16:30 to 09:30 in Sri Lanka in winter), it:
 
 1. Reads the feeds and groups reports of the same event.
 2. Picks the biggest US story the Page has not posted. It favors money, weather, recalls, health and technology, which can run on one major outlet. Other stories need 2 publishers, and at most 2 a day may be politics, crime or conflict.
@@ -26,7 +26,7 @@ See [SETUP.md](SETUP.md).
 | Stop posting | Add the repository variable `AUTOPOSTER_PAUSED` with the value `true` |
 | Post now | Actions, News Autoposter, Run workflow, mode `live` |
 | Change topics, daily limit or language | Edit `config.json` |
-| Change times | Edit `cron` in `.github/workflows/news-autoposter.yml` (UTC) |
+| Change times | Edit `post_hours` and `min_minutes_between_posts` in `config.json` |
 
 ## Add another Page
 
