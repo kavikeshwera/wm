@@ -98,6 +98,72 @@ function drawMap(w, h, cy, { country, state, usa }) {
   return canvas;
 }
 
+// Fades the lower part of a photo to navy so white text stays readable on any picture.
+export function fade(ctx, w, top, bottom) {
+  const g = ctx.createLinearGradient(0, top, 0, bottom);
+  [[0, 0], [0.3, 0.45], [0.55, 0.82], [1, 0.97]].forEach(([at, a]) => g.addColorStop(at, `rgba(11,37,69,${a})`));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, top, w, bottom - top);
+}
+
+export function chip(ctx, text, x, y, size) {
+  ctx.font = `${size}px ${HEAD}`;
+  const w = ctx.measureText(text).width + size;
+  ctx.fillStyle = HOT;
+  ctx.fillRect(x, y, w, size * 1.5);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(text, x + size / 2, y + size * 1.1);
+}
+
+// The layout big news Pages use: one photo edge to edge, a dark fade, and the headline on top of it.
+async function photoCard(canvas, ctx, { headline, story, brand, page, photo, country, state, home, usa }) {
+  const img = await loadImage(photo.bytes);
+  const k = Math.max(W / img.width, H / img.height);
+  ctx.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
+  const head = fit(ctx, headline, W - M * 2, 4, 96);
+  const top = H - 112 - head.size * 1.04 * head.lines.length;
+  fade(ctx, W, top - 330, H);
+  if (state) {
+    const r = 118;
+    const [x, y] = [W - M - r, 56 + r];
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, r - 7, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(drawMap(r * 2, r * 2, r, { country, state, usa }), x - r, y - r);
+    ctx.restore();
+  }
+
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `44px ${HEAD}`;
+  ctx.fillStyle = INK;
+  ctx.fillRect(0, 56, ctx.measureText(brand).width + M + 32, 76);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(brand, M, 109);
+
+  const label = home && !state ? TOPIC_LABELS[story.topic] ?? displayName(home) : country ? displayName(country) : LABELS[story.lead.group] ?? 'World';
+  chip(ctx, label, M, top - 74, 34);
+  ctx.font = `${head.size}px ${HEAD}`;
+  ctx.fillStyle = '#fff';
+  head.lines.forEach((line, i) => ctx.fillText(line, M, top + head.size * 1.04 * (i + 0.86)));
+
+  ctx.font = `28px ${BODY}`;
+  const date = new Date(story.lead.time).toLocaleDateString(usa ? 'en-US' : 'en-GB', { month: 'short', day: 'numeric', timeZone: page.timezone ?? 'UTC' });
+  ctx.fillText(`${story.lead.outlet}, ${date}`, M, H - 48);
+  const left = M + ctx.measureText(`${story.lead.outlet}, ${date}`).width + 40;
+  ctx.font = `20px ${BODY}`;
+  ctx.fillStyle = '#b9cad8';
+  let credit = `File photo: ${photo.credit}`;
+  while (ctx.measureText(credit).width > W - 40 - left) credit = `${credit.slice(0, -2).trimEnd()}…`;
+  ctx.textAlign = 'right';
+  ctx.fillText(credit, W - 40, H - 48);
+  return canvas.encode('jpeg', 90);
+}
+
 export async function renderCard({ headline, story, brand, page = {}, photo = null }) {
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext('2d');
@@ -108,45 +174,13 @@ export async function renderCard({ headline, story, brand, page = {}, photo = nu
   // On a single-country page the map shows the state in the story, or the whole country.
   const country = state ?? home ?? findCountry(text) ?? findCountry(story.lead.description);
 
-  const head = fit(ctx, headline, W - M * 2, photo ? 4 : 5, photo ? 92 : 112);
+  if (photo) return photoCard(canvas, ctx, { headline, story, brand, page, photo, country, state, home, usa });
+
+  const head = fit(ctx, headline, W - M * 2, 5);
   const lead = Math.round(head.size * 1.0);
   const panelTop = H - (lead * head.lines.length + 268);
 
-  if (photo) {
-    const img = await loadImage(photo.bytes);
-    const k = Math.max(W / img.width, panelTop / img.height);
-    const [w, h] = [img.width * k, img.height * k];
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, W, panelTop);
-    ctx.clip();
-    ctx.drawImage(img, (W - w) / 2, (panelTop - h) * 0.4, w, h);
-    ctx.restore();
-    if (state) {
-      const r = 118;
-      const [x, y] = [W - M - r, 56 + r];
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(x, y, r - 7, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.drawImage(drawMap(r * 2, r * 2, r, { country, state, usa }), x - r, y - r);
-      ctx.restore();
-    }
-    ctx.font = `22px ${BODY}`;
-    let credit = `File photo: ${photo.credit}`;
-    while (ctx.measureText(credit).width > W - 60) credit = `${credit.slice(0, -2).trimEnd()}…`;
-    const cw = ctx.measureText(credit).width + 32;
-    ctx.fillStyle = 'rgba(11,37,69,0.78)';
-    ctx.fillRect(W - cw, panelTop - 42, cw, 42);
-    ctx.fillStyle = '#fff';
-    ctx.fillText(credit, W - cw + 16, panelTop - 14);
-  } else {
-    ctx.drawImage(drawMap(W, panelTop, (panelTop + 110) / 2, { country, state, usa }), 0, 0);
-  }
+  ctx.drawImage(drawMap(W, panelTop, (panelTop + 110) / 2, { country, state, usa }), 0, 0);
 
   ctx.fillStyle = INK;
   ctx.fillRect(0, panelTop, W, H - panelTop);

@@ -3,7 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { BODY, HEAD, wrap } from './card.mjs';
+import { BODY, chip, fade, HEAD, wrap } from './card.mjs';
 import { loadItems } from './feeds.mjs';
 import { findPhotos } from './photos.mjs';
 import { rankStories } from './select.mjs';
@@ -11,7 +11,7 @@ import { TOPIC_LABELS } from './topics.mjs';
 import { writePost } from './write.mjs';
 
 const [W, H, FPS] = [1080, 1920, 30];
-const [M, PANEL] = [72, 1100];
+const [M, PANEL] = [72, 1000];
 const INK = '#0b2545';
 const HOT = '#e4572e';
 const PEACH = '#ffb199';
@@ -72,7 +72,7 @@ export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
     return;
   }
 
-  const height = scene.kind === 'open' ? H : PANEL;
+  const height = H;
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, W, height);
@@ -114,33 +114,19 @@ export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
     return;
   }
 
+  fade(ctx, W, PANEL - 420, H);
   brandTab(ctx, brand);
-  ctx.font = `24px ${BODY}`;
-  let credit = `File photo: ${second ? scene.credit2 : scene.credit}`;
-  while (ctx.measureText(credit).width > W - 60) credit = `${credit.slice(0, -2).trimEnd()}…`;
-  const cw = ctx.measureText(credit).width + 32;
-  ctx.fillStyle = 'rgba(11,37,69,0.78)';
-  ctx.fillRect(W - cw, PANEL - 46, cw, 46);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(credit, W - cw + 16, PANEL - 15);
-
   // One segment per story, filling as it plays.
   const gap = 12;
-  const seg = (W - gap * (count - 1)) / count;
+  const seg = (W - 60 - gap * (count - 1)) / count;
   for (let i = 0; i < count; i++) {
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.fillRect(i * (seg + gap), PANEL, seg, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(30 + i * (seg + gap), 196, seg, 8);
     ctx.fillStyle = HOT;
-    ctx.fillRect(i * (seg + gap), PANEL, seg * (i < index ? 1 : i === index ? p : 0), 10);
+    ctx.fillRect(30 + i * (seg + gap), 196, seg * (i < index ? 1 : i === index ? p : 0), 8);
   }
 
-  ctx.font = `38px ${BODY}`;
-  ctx.fillStyle = PEACH;
-  ctx.fillText(scene.label, M, PANEL + 86);
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#b9cad8';
-  ctx.fillText(`Source: ${scene.source}`, W - M, PANEL + 86);
-  ctx.textAlign = 'left';
+  chip(ctx, scene.label, M, PANEL + 10, 40);
 
   let size = 100;
   let lines;
@@ -152,6 +138,16 @@ export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
     ctx.fillText(line, M, PANEL + 106 + size * (i + 0.88) + 24 * (1 - a));
   });
   ctx.globalAlpha = 1;
+
+  // Source and photo credit sit under the headline, clear of Facebook's own buttons.
+  ctx.font = `28px ${BODY}`;
+  ctx.fillStyle = '#fff';
+  ctx.fillText(`Source: ${scene.source}`, M, PANEL + 580);
+  ctx.font = `22px ${BODY}`;
+  ctx.fillStyle = '#b9cad8';
+  let credit = `File photo: ${second ? scene.credit2 : scene.credit}`;
+  while (ctx.measureText(credit).width > W - M * 2) credit = `${credit.slice(0, -2).trimEnd()}…`;
+  ctx.fillText(credit, M, PANEL + 618);
 
   const spoken = Math.min(1, Math.max(0, (t - scene.lead) / scene.speech));
   const chunk = scene.chunks.findLast((c) => c.from <= spoken);
