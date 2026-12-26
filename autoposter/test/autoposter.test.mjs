@@ -57,7 +57,7 @@ test('write: rejects invented numbers, copied text and links', () => {
 });
 
 test('write: retries once, skips after two bad drafts, falls back when Gemini is down', async () => {
-  const opts = { key: 'k', models: ['m'], log: () => {} };
+  const opts = { key: 'k', models: ['m'], log: () => {}, wait: 0 };
   let calls = 0;
   const bad = { ...good, headline: 'Earthquake kills 999 in Japan' };
   assert.equal((await writePost(story, PAGE, { ...opts, ask: async () => (calls++ ? good : bad) })).ai, true);
