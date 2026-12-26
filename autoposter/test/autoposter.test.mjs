@@ -29,6 +29,8 @@ test('select: needs a second publisher and never repeats a story', () => {
   assert.equal(rankStories([item({})], PAGE, { now: NOW }).length, 0);
   assert.equal(rankStories([item({}), item({ feed: 'BBC Asia' })], PAGE, { now: NOW }).length, 0);
   assert.equal(rankStories([item({}), second], PAGE, { now: NOW }).length, 1);
+  const both = { ...PAGE, lead_sources: ['BBC World', 'AP News'] };
+  assert.equal(rankStories([item({}), second], both, { now: NOW }).length, 1);
   const history = [{ time: new Date(NOW - 7_200_000).toISOString(), url: 'https://example.com/z', title: second.title }];
   assert.equal(rankStories([item({}), second], PAGE, { now: NOW, history }).length, 0);
 });

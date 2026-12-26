@@ -64,10 +64,8 @@ export function findCountry(text) {
   return best?.country ?? null;
 }
 
-const LABELS = {
-  politics: 'World', europe: 'Europe', middleeast: 'Middle East', asia: 'Asia', africa: 'Africa', latam: 'Latin America',
-  finance: 'Business', tech: 'Technology', crisis: 'World', gov: 'World', us: 'United States', energy: 'Energy',
-};
+// Shown when no country is found. Regional feeds also carry world stories, so they stay "World".
+const LABELS = { finance: 'Business', tech: 'Technology', energy: 'Energy' };
 const W = 1080;
 const H = 1350;
 const M = 72;

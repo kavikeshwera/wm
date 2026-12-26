@@ -66,5 +66,10 @@ export function rankStories(items, page, { now = Date.now(), history = [] } = {}
       score: byPublisher.size * 5 + WEIGHT[threat.level] - ageHours * 0.6 - (lead.group === lastGroup ? 2 : 0),
     });
   }
-  return stories.sort((a, b) => b.score - a.score);
+  // Keep only the best report of each event, so a skipped story is followed by a different one.
+  const distinct = [];
+  for (const s of stories.sort((a, b) => b.score - a.score)) {
+    if (!distinct.some((d) => [d.lead, ...d.others].some((r) => sameStory(r.tokens, s.lead.tokens)))) distinct.push(s);
+  }
+  return distinct;
 }
