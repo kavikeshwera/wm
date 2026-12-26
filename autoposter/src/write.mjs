@@ -78,9 +78,11 @@ async function askGemini(prompt, model, key) {
 }
 
 // Returns { headline, summary, hashtags, ai } or null when the story should be skipped.
-export async function writePost(story, page, { key, models, ask = askGemini, log = console.log }) {
+export async function writePost(story, page, { key, models, ask = askGemini, log = console.log, wait = 20_000 }) {
   if (key) {
-    for (const model of models) {
+    // Free Gemini is sometimes overloaded for a moment, so every model gets a second chance.
+    for (const [n, model] of [...models, ...models].entries()) {
+      if (n === models.length) await new Promise((done) => { setTimeout(done, wait); });
       let problem;
       try {
         for (let attempt = 0; attempt < 2; attempt++) {

@@ -72,14 +72,15 @@ export function usable(p, used) {
 
 const PICK = { type: 'OBJECT', properties: { picks: { type: 'ARRAY', items: { type: 'INTEGER' } }, reason: { type: 'STRING' } }, required: ['picks', 'reason'] };
 
-async function choose(candidates, headline, { key, models, country }) {
-  const parts = [{ text: `Choose file photos for this news headline: ${JSON.stringify(headline)}
+async function choose(candidates, headline, { key, models, country, kind = 'photo' }) {
+  const parts = [{ text: `${kind === 'video' ? 'These are still frames of stock video clips. ' : ''}Choose file ${kind}s for this news headline: ${JSON.stringify(headline)}
 Reply with the numbers of up to 3 good photos in picks, best first, or an empty list if none is good. Good means: clearly about the subject, sharp, modern, attractive on a phone.
 Reject any photo that has a recognizable person as its subject, shows injury, death or a weapon pointed at people, has a watermark or large text,
 is a map, chart, logo, scan, screenshot, illustration or computer-generated picture, or could make readers believe something false about the story.${country ? `
 The story is about ${country}. Read every sign, board, flag, plate and photo title: reject any photo that shows or names a place, airline route or language from another country.` : ''}` }];
   candidates.forEach((c, i) => parts.push({ text: `Photo ${i + 1}: ${c.title}` }, { inlineData: { mimeType: c.type, data: c.bytes.toString('base64') } }));
-  for (const model of models) {
+  for (const [n, model] of [...models, ...models].entries()) {
+    if (n === models.length) await pause(20_000);
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
@@ -134,6 +135,42 @@ export async function findPhotos(queries, headline, { key, models, country, pixa
     return photos;
   } catch (err) {
     log(`Photo skipped: ${err.message}`);
+    return [];
+  }
+}
+
+// Moving pictures for Reels, from Pixabay only. Returns { bytes, credit, page } like findPhotos.
+export async function findClips(queries, headline, { key, models, country, pixabay: pixabayKey, count = 2, used = new Set(), log = console.log }) {
+  if (!key || !pixabayKey || !queries?.length) return [];
+  try {
+    const pool = new Map();
+    for (const q of queries.slice(0, 3)) {
+      const url = new URL('https://pixabay.com/api/videos/');
+      url.search = new URLSearchParams({ key: pixabayKey, q: q.slice(0, 100), video_type: 'film', safesearch: 'true', per_page: '12' });
+      let hits = [];
+      try { hits = (await (await get(url)).json()).hits ?? []; } catch { log('Pixabay videos did not answer'); }
+      hits.filter((h) => !h.isAiGenerated && !/\bai[- ]generated\b/i.test(h.tags ?? '') && !used.has(h.pageURL)).slice(0, 4).forEach((h) => {
+        // The largest file up to 1440 lines: enough for a tall crop without a huge download.
+        const file = Object.values(h.videos ?? {}).filter((v) => v.url && Math.min(v.width, v.height) >= 700 && Math.min(v.width, v.height) <= 1440)
+          .sort((a, b) => b.height - a.height)[0];
+        if (file?.thumbnail) pool.set(h.pageURL, { page: h.pageURL, title: h.tags ?? '', author: plain(h.user), url: file.url, small: file.thumbnail });
+      });
+    }
+    const shortlist = [];
+    for (const c of [...pool.values()].slice(0, 10)) {
+      try { shortlist.push({ ...c, type: 'image/jpeg', bytes: Buffer.from(await (await get(c.small)).arrayBuffer()) }); } catch { /* skip */ }
+    }
+    if (!shortlist.length) { log(`No video clip found for: ${queries.join(' | ')}`); return []; }
+    const { picks, reason } = await choose(shortlist, headline, { key, models, country, kind: 'video' });
+    const chosen = [...new Set(picks)].map((n) => shortlist[n - 1]).filter(Boolean).slice(0, count);
+    log(`Clips: ${chosen.map((c) => c.title).join(' + ') || 'none'} of ${shortlist.length}. ${reason}`);
+    const clips = [];
+    for (const c of chosen) {
+      try { clips.push({ video: true, bytes: Buffer.from(await (await get(c.url)).arrayBuffer()), credit: `${c.author} / Pixabay`, page: c.page }); } catch (err) { log(`Clip did not load: ${err.message}`); }
+    }
+    return clips;
+  } catch (err) {
+    log(`Clips skipped: ${err.message}`);
     return [];
   }
 }

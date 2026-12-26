@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { BODY, chip, fade, HEAD, wrap } from './card.mjs';
 import { loadItems } from './feeds.mjs';
-import { findPhotos } from './photos.mjs';
+import { findClips, findPhotos } from './photos.mjs';
 import { rankStories } from './select.mjs';
 import { TOPIC_LABELS } from './topics.mjs';
 import { writePost } from './write.mjs';
@@ -18,7 +18,7 @@ const PEACH = '#ffb199';
 const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
 // Whole sentences only, up to about 12 seconds of speech.
-export function spokenText(summary, maxWords = 34) {
+export function spokenText(summary, maxWords = 42) {
   const sentences = summary.match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]+/g) ?? [summary];
   let out = sentences[0].trim();
   for (const s of sentences.slice(1)) {
@@ -40,7 +40,38 @@ export function captionChunks(text, size = 30) {
   return chunks.map((c) => { const from = at / total; at += c.length; return { text: c, from }; });
 }
 
-function photo(ctx, img, height, zoom) {
+// Plays a clip into its own canvas, one frame per call, so it can be drawn like a photo. Short clips loop.
+export function openClip(file) {
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext('2d');
+  const image = ctx.createImageData(W, H);
+  const size = W * H * 4;
+  const ff = spawn('ffmpeg', ['-v', 'error', '-stream_loop', '-1', '-i', file, '-an', '-vf',
+    `fps=${FPS},scale=${W}:${H}:force_original_aspect_ratio=increase:flags=bicubic,crop=${W}:${H}`, '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'],
+  { stdio: ['ignore', 'pipe', 'ignore'] });
+  const chunks = ff.stdout[Symbol.asyncIterator]();
+  let rest = Buffer.alloc(0);
+  canvas.isClip = true;
+  canvas.advance = async () => {
+    const parts = [rest];
+    let have = rest.length;
+    while (have < size) {
+      const { value, done } = await chunks.next();
+      if (done) return; // Keep showing the last good frame.
+      parts.push(value);
+      have += value.length;
+    }
+    const all = Buffer.concat(parts);
+    image.data.set(all.subarray(0, size));
+    rest = all.subarray(size);
+    ctx.putImageData(image, 0, 0);
+  };
+  canvas.close = () => ff.kill('SIGKILL');
+  return canvas;
+}
+
+function photo(ctx, img, height, zoomed) {
+  const zoom = img.isClip ? 1 : zoomed;
   const k = Math.max(W / img.width, height / img.height) * zoom;
   ctx.drawImage(img, (W - img.width * k) / 2, (height - img.height * k) * 0.42, img.width * k, img.height * k);
 }
@@ -145,7 +176,7 @@ export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
   ctx.fillText(`Source: ${scene.source}`, M, PANEL + 580);
   ctx.font = `22px ${BODY}`;
   ctx.fillStyle = '#b9cad8';
-  let credit = `File photo: ${second ? scene.credit2 : scene.credit}`;
+  let credit = `${(second ? scene.img2 : scene.img).isClip ? 'File video' : 'File photo'}: ${second ? scene.credit2 : scene.credit}`;
   while (ctx.measureText(credit).width > W - M * 2) credit = `${credit.slice(0, -2).trimEnd()}…`;
   ctx.fillText(credit, M, PANEL + 618);
 
@@ -166,6 +197,12 @@ const say = (text, file) => {
   return Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }));
 };
 
+async function load(media, file) {
+  if (!media.video) return loadImage(media.bytes);
+  await writeFile(file, media.bytes);
+  return openClip(file);
+}
+
 async function main() {
   const out = process.env.REEL_DIR;
   await mkdir(out, { recursive: true });
@@ -175,26 +212,32 @@ async function main() {
   const page = config.pages.find((p) => p.id === 'news');
   const gemini = { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log: note };
 
-  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page)
-    .filter((s) => !page.limit_topics.includes(s.topic));
-  // One story per topic first, then the rest, so a Reel is not all weather or all technology.
+  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page).filter((s) => s.topic !== 'crime');
+  // Different topics first, everyday ones before politics and conflict, then second stories to fill up.
   const seen = new Set();
-  const mixed = [...stories.filter((s) => !seen.has(s.topic) && seen.add(s.topic)), ...stories].filter((s, i, a) => a.indexOf(s) === i);
+  const first = stories.filter((s) => !seen.has(s.topic) && seen.add(s.topic));
+  const limited = (s) => page.limit_topics.includes(s.topic);
+  const mixed = [...first.filter((s) => !limited(s)), ...first.filter(limited), ...stories.filter((s) => !first.includes(s) && !limited(s) && s.topic !== 'weather')];
   const scenes = [];
   const used = new Set();
   for (const story of mixed) {
     if (scenes.length === 4) break;
     const post = await writePost(story, page, gemini);
     if (!post?.ai) continue;
-    const [pic, pic2] = await findPhotos(post.photoSearches, post.headline, { ...gemini, country: page.country, pixabay: process.env.PIXABAY_API_KEY, count: 2, used });
+    const options = { ...gemini, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used };
+    const media = await findClips(post.photoSearches, post.headline, { ...options, count: 2 });
+    if (media.length < 2) media.push(...await findPhotos(post.photoSearches, post.headline, { ...options, count: 2 - media.length }));
+    const [pic, pic2] = media;
     if (!pic) continue;
-    [pic, pic2].forEach((x) => x && used.add(x.page));
+    media.forEach((x) => used.add(x.page));
     const text = spokenText(post.summary);
     const wav = `${out}/s${scenes.length}.wav`;
     const speech = say(text, wav);
+    // Keep the promise on the first screen: stop before the Reel passes a minute.
+    if (scenes.length >= 3 && scenes.reduce((t, x) => t + x.seconds, 7) + speech > 58) break;
     scenes.push({
-      kind: 'story', wav, speech, lead: 0.35, seconds: speech + 0.75, img: await loadImage(pic.bytes), credit: pic.credit,
-      img2: pic2 && await loadImage(pic2.bytes), credit2: pic2?.credit, photos: [pic, pic2].filter(Boolean).map((x) => `${x.credit} ${x.page}`),
+      kind: 'story', wav, speech, lead: 0.35, seconds: speech + 0.75, img: await load(pic, `${out}/s${scenes.length}a.mp4`), credit: pic.credit,
+      img2: pic2 && await load(pic2, `${out}/s${scenes.length}b.mp4`), credit2: pic2?.credit, photos: [pic, pic2].filter(Boolean).map((x) => `${x.credit} ${x.page}`),
       headline: post.headline, label: TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, text, chunks: captionChunks(text),
     });
     note(`Story ${scenes.length}: ${post.headline} | ${text}`);
@@ -223,15 +266,18 @@ async function main() {
     const before = all[n - 1];
     const context = { brand: page.brand, index: n - 1, count: scenes.length, previous: before?.kind === 'story' && s.kind === 'story' ? before : null };
     for (let f = 0; f < s.frames; f++) {
+      const playing = s.img2 && f / FPS >= s.seconds / 2 ? s.img2 : s.img;
+      await playing?.advance?.();
       drawScene(ctx, s, f / FPS, context);
       if (!ff.stdin.write(Buffer.from(canvas.data()))) await once(ff.stdin, 'drain');
     }
   }
+  scenes.forEach((s) => { s.img.close?.(); s.img2?.close?.(); });
   ff.stdin.end();
   const [code] = await once(ff, 'close');
   if (code) throw new Error(`ffmpeg failed (${code})`);
   execFileSync('mv', [`${out}/tmp.mp4`, `${out}/reel.mp4`]);
-  const caption = `US news in under a minute, ${date}.\n\n${scenes.map((s, i) => `${i + 1}. ${s.headline}\n${s.source}: ${s.url}`).join('\n\n')}\n\nPhotos: ${scenes.flatMap((s) => s.photos).join('; ')}\n\nScript written with AI from the reports above. Computer voice.\n\n#USNews`;
+  const caption = `US news in under a minute, ${date}.\n\n${scenes.map((s, i) => `${i + 1}. ${s.headline}\n${s.source}: ${s.url}`).join('\n\n')}\n\nPictures: ${scenes.flatMap((s) => s.photos).join('; ')}\n\nScript written with AI from the reports above. Computer voice.\n\n#USNews`;
   await writeFile(`${out}/caption.txt`, `${caption}\n`);
   await writeFile(`${out}/script.txt`, `${all.map((s) => s.text ?? s.kind).join('\n\n')}\n`);
   note(`Reel: ${(all.reduce((a, s) => a + s.seconds, 0)).toFixed(1)} seconds`);
