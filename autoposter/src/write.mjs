@@ -97,7 +97,7 @@ export async function writePost(story, page, { key, models, ask = askGemini, log
       }
     }
   }
-  return { headline: story.lead.title, summary: '', hashtags: ['WorldNews'], ai: false };
+  return { headline: story.lead.title, summary: '', hashtags: page.default_hashtags ?? ['WorldNews'], ai: false };
 }
 
 export function cleanLink(url) {

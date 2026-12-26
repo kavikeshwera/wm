@@ -70,7 +70,16 @@ export function parseFeed(xml, feed, group) {
   return items;
 }
 
+// Google News answers 429 to bursts, so its feeds are read one at a time.
+let googleQueue = Promise.resolve();
+function googleTurn() {
+  const turn = googleQueue;
+  googleQueue = turn.then(() => new Promise((done) => { setTimeout(done, 1200); }));
+  return turn;
+}
+
 async function fetchOne(feed, group) {
+  if (feed.url.startsWith('https://news.google.com/')) await googleTurn();
   const res = await fetch(feed.url, {
     headers: { 'User-Agent': UA, Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' },
     signal: AbortSignal.timeout(15_000),
@@ -79,11 +88,12 @@ async function fetchOne(feed, group) {
   return parseFeed(await res.text(), feed, group);
 }
 
-export async function loadItems(groups, log = console.log) {
+export async function loadItems(groups, extra = [], log = console.log) {
   const queue = [];
   const seen = new Set();
-  for (const group of groups) {
-    for (const feed of VARIANT_FEEDS.full[group] ?? []) {
+  const sets = [...groups.map((g) => [g, VARIANT_FEEDS.full[g] ?? []]), ['extra', extra]];
+  for (const [group, feeds] of sets) {
+    for (const feed of feeds) {
       if ((feed.lang && feed.lang !== 'en') || seen.has(feed.url)) continue;
       seen.add(feed.url);
       queue.push([feed, group]);

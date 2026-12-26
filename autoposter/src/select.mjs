@@ -1,4 +1,6 @@
 // Groups reports of the same event and ranks events by how many independent publishers carry them.
+import { findCountry } from './places.mjs';
+import { topicOf } from './topics.mjs';
 import { classifyByKeyword } from './worldmonitor.mjs';
 
 const STOP = new Set(('the and for with from that this into over after before amid says said say will would could has have had are was were '
@@ -20,7 +22,7 @@ export function sameStory(a, b) {
 }
 
 // Formats that make poor or misleading standalone posts.
-const NOT_NEWS = /\b(opinion|editorial|analysis|explainer|explained|podcast|quiz|crossword|horoscope|recipe|review|obituary|newsletter|sponsored|in pictures|in photos|photos of|as it happened|live updates?|briefing|letters?|what we know|what to know|things to know|key takeaways|how to|week in)\b|^(live|video|watch|listen|gallery|podcast)\b|\?$/i;
+const NOT_NEWS = /\b(opinion|editorial|analysis|explainer|explained|podcast|quiz|crossword|horoscope|recipe|review|obituary|newsletter|sponsored|in pictures|in photos|photos of|as it happened|live updates?|briefing|letters?|what we know|what to know|things to know|key takeaways|how to|week in|predictions?)\b|^(live|video|watch|listen|gallery|podcast)\b|\?$/i;
 const NOT_NEWS_URL = /\/(opinion|commentisfree|live|av|videos?|podcasts?|audio|sport|sports|football|lifeandstyle|recipes|gallery|picture|quiz|newsletters?)\//i;
 
 export const canonicalUrl = (url) => {
@@ -41,12 +43,25 @@ export function rankStories(items, page, { now = Date.now(), history = [] } = {}
   const usedTitles = recent.flatMap((h) => [h.title, ...(h.related ?? [])]).map(tokens);
   const lastGroup = history.at(-1)?.group;
   const leads = new Set(page.lead_sources);
+  const limited = new Set(page.limit_topics);
+  const preferred = new Set(page.prefer_topics);
+  const limitedToday = history.filter((h) => limited.has(h.topic) && now - Date.parse(h.time) < 86_400_000).length;
+  const limitReached = limitedToday >= (page.max_limited_per_day ?? Infinity);
 
   const stories = [];
   for (const lead of fresh) {
     if (!leads.has(lead.feed) || lead.viaGoogle) continue;
     if (lead.description.length < 60 || NOT_NEWS.test(lead.title) || NOT_NEWS_URL.test(lead.url)) continue;
     if (usedUrls.has(canonicalUrl(lead.url)) || usedTitles.some((t) => sameStory(t, lead.tokens))) continue;
+
+    const topic = topicOf(lead.title);
+    if (limited.has(topic) && limitReached) continue;
+    if (page.country) {
+      const place = findCountry(lead.title);
+      if (place && place.properties.name !== page.country) continue;
+      // Business and tech feeds are international, so without a place they must at least be a topic we want.
+      if (!place && lead.group !== 'us' && !preferred.has(topic)) continue;
+    }
 
     const byPublisher = new Map([[lead.publisher, lead]]);
     for (const other of fresh) {
@@ -55,15 +70,20 @@ export function rankStories(items, page, { now = Date.now(), history = [] } = {}
         if (!kept || (kept !== lead && other.description.length > kept.description.length)) byPublisher.set(other.publisher, other);
       }
     }
-    if (byPublisher.size < page.min_publishers) continue;
+    // Everyday topics may run on one trusted outlet; anything else needs independent confirmation.
+    const needed = preferred.has(topic) ? page.min_publishers_preferred ?? page.min_publishers : page.min_publishers;
+    if (byPublisher.size < needed) continue;
 
     const threat = classifyByKeyword(lead.title);
     const ageHours = (now - lead.time) / 3_600_000;
     stories.push({
       lead,
+      topic,
       others: [...byPublisher.values()].slice(1, 6),
       publishers: byPublisher.size,
-      score: byPublisher.size * 5 + WEIGHT[threat.level] - ageHours * 0.6 - (lead.group === lastGroup ? 2 : 0),
+      score: byPublisher.size * 5 + WEIGHT[threat.level] - ageHours * 0.6 
+        + (preferred.has(topic) ? 8 : 0) - (limited.has(topic) ? 12 : 0)
+        - ((topic ? topic === history.at(-1)?.topic : lead.group === lastGroup) ? 3 : 0),
     });
   }
   // Keep only the best report of each event, so a skipped story is followed by a different one.

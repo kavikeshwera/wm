@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { cleanText, parseFeed } from '../src/feeds.mjs';
 import { rankStories, sameStory, tokens } from '../src/select.mjs';
 import { buildCaption, findProblem, writePost } from '../src/write.mjs';
-import { findCountry, renderCard } from '../src/card.mjs';
+import { renderCard } from '../src/card.mjs';
+import { findCountry, findState } from '../src/places.mjs';
 
 const NOW = Date.parse('2026-12-26T12:00:00Z');
 const PAGE = {
@@ -77,4 +78,16 @@ test('card: finds the country and renders a JPEG', async () => {
   assert.equal(findCountry('Georgia votes in state runoff'), null);
   const jpg = await renderCard({ headline: good.headline, story, brand: 'Test' });
   assert.equal(jpg.subarray(0, 2).toString('hex'), 'ffd8');
+});
+
+test('US page: keeps US stories, limits politics and crime, finds states', () => {
+  const us = { ...PAGE, country: 'United States of America', limit_topics: ['politics', 'crime'], prefer_topics: ['weather'], max_limited_per_day: 1 };
+  const pair = (title) => [item({ title, group: 'us' }), { ...second, title }];
+  assert.equal(rankStories(pair('Japan earthquake damages homes in Ishikawa'), us, { now: NOW }).length, 0);
+  const all = [...pair('Senate Republicans pass annual spending package'), ...pair('Winter storm closes highways across Ohio')];
+  assert.deepEqual(rankStories(all, us, { now: NOW }).map((s) => s.topic), ['weather', 'politics']);
+  const history = [{ time: new Date(NOW - 3_600_000).toISOString(), url: 'https://e.com/q', title: 'Something else entirely', topic: 'crime' }];
+  assert.deepEqual(rankStories(all, us, { now: NOW, history }).map((s) => s.topic), ['weather']);
+  assert.equal(findState('Snow hits West Virginia').properties.name, 'West Virginia');
+  assert.equal(findState('Washington weighs new rules'), null);
 });
