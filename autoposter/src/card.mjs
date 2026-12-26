@@ -15,8 +15,8 @@ font('barlow-condensed', 'barlow-condensed-latin-ext-700-normal', 'HeadExt');
 font('barlow', 'barlow-latin-600-normal', 'Body');
 font('barlow', 'barlow-latin-ext-600-normal', 'BodyExt');
 font('noto-sans-sinhala', 'noto-sans-sinhala-sinhala-700-normal', 'Sinhala');
-const HEAD = 'Head, HeadExt, Sinhala';
-const BODY = 'Body, BodyExt, Sinhala';
+export const HEAD = 'Head, HeadExt, Sinhala';
+export const BODY = 'Body, BodyExt, Sinhala';
 
 // Shown when no country is found. Regional feeds also carry world stories, so they stay "World".
 const LABELS = { finance: 'Business', tech: 'Technology', energy: 'Energy' };
