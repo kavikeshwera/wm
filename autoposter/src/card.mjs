@@ -38,8 +38,8 @@ export function wrap(ctx, text, width) {
   return lines;
 }
 
-function fit(ctx, text, width, maxLines) {
-  for (let size = 112; size >= 56; size -= 4) {
+function fit(ctx, text, width, maxLines, largest = 112) {
+  for (let size = largest; size >= 56; size -= 4) {
     ctx.font = `${size}px ${HEAD}`;
     const lines = wrap(ctx, text, width);
     if (lines.length <= maxLines && lines.every((l) => ctx.measureText(l).width <= width)) return { size, lines };
@@ -108,7 +108,7 @@ export async function renderCard({ headline, story, brand, page = {}, photo = nu
   // On a single-country page the map shows the state in the story, or the whole country.
   const country = state ?? home ?? findCountry(text) ?? findCountry(story.lead.description);
 
-  const head = fit(ctx, headline, W - M * 2, 5);
+  const head = fit(ctx, headline, W - M * 2, photo ? 4 : 5, photo ? 92 : 112);
   const lead = Math.round(head.size * 1.0);
   const panelTop = H - (lead * head.lines.length + 268);
 
