@@ -3,10 +3,10 @@ name: News Reel (preview only)
 on:
   workflow_dispatch:
   push:
-    paths: ['autoposter/src/reel.mjs', '.github/workflows/news-reel.yml']
+    paths: ['autoposter/src/reel.mjs', 'autoposter/src/photos.mjs', '.github/workflows/news-reel.yml']
 
 concurrency:
-  group: news-reel
+  group: news-reel-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
