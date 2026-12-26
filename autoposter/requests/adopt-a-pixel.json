@@ -1,0 +1,14 @@
+{
+  "page": "news",
+  "label": "Space",
+  "topic": "technology",
+  "outlet": "NASA",
+  "url": "https://science.nasa.gov/mission/roman-space-telescope/adopt-a-pixel/",
+  "headline": "You can adopt a pixel of the Roman telescope's first Carina Nebula image",
+  "summary": "NASA is giving away tiny pieces of space, one pixel at a time. They come from the new Nancy Grace Roman Space Telescope's first image of the Carina Nebula Complex.\n\nIt's free. Fill in your name and email on NASA's page, then look up your pixel and download a certificate. Each email address gets one pixel, so everyone in the family needs their own.",
+  "hashtags": ["NASA", "RomanSpaceTelescope", "AdoptAPixel", "Space"],
+  "photo": {
+    "url": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg?w=2400",
+    "credit": "NASA, STScI, Caltech/IPAC"
+  }
+}

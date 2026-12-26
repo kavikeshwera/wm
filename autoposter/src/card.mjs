@@ -145,7 +145,7 @@ async function photoCard(canvas, ctx, { headline, story, brand, page, photo, cou
   ctx.fillStyle = '#fff';
   ctx.fillText(brand, M, 109);
 
-  const label = home && !state ? TOPIC_LABELS[story.topic] ?? displayName(home) : country ? displayName(country) : LABELS[story.lead.group] ?? 'World';
+  const label = story.label ? story.label : home && !state ? TOPIC_LABELS[story.topic] ?? displayName(home) : country ? displayName(country) : LABELS[story.lead.group] ?? 'World';
   chip(ctx, label, M, top - 74, 34);
   ctx.font = `${head.size}px ${HEAD}`;
   ctx.fillStyle = '#fff';
@@ -157,7 +157,7 @@ async function photoCard(canvas, ctx, { headline, story, brand, page, photo, cou
   const left = M + ctx.measureText(`${story.lead.outlet}, ${date}`).width + 40;
   ctx.font = `20px ${BODY}`;
   ctx.fillStyle = '#b9cad8';
-  let credit = `File photo: ${photo.credit}`;
+  let credit = `${photo.label ?? 'File photo'}: ${photo.credit}`;
   while (ctx.measureText(credit).width > W - 40 - left) credit = `${credit.slice(0, -2).trimEnd()}…`;
   ctx.textAlign = 'right';
   ctx.fillText(credit, W - 40, H - 48);

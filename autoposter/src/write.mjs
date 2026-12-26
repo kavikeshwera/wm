@@ -118,7 +118,7 @@ export function buildCaption(post, story, page, photo) {
     post.summary,
     `${post.ai ? 'Source' : 'Read the full report'}: ${story.lead.outlet}\n${cleanLink(story.lead.url)}`
       + (others.length ? `\nAlso reported by ${others.join(', ')}` : ''),
-    [post.ai ? page.ai_label : '', photo ? `File photo: ${photo.credit}\n${photo.page}` : ''].filter(Boolean).join('\n'),
+    [post.ai ? page.ai_label : '', photo ? [`${photo.label ?? 'File photo'}: ${photo.credit}`, photo.page].filter(Boolean).join('\n') : ''].filter(Boolean).join('\n'),
     post.hashtags.map((t) => `#${t}`).join(' '),
   ].filter(Boolean).join('\n\n');
 }
