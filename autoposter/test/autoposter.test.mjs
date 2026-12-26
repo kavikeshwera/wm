@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { cleanText, parseFeed } from '../src/feeds.mjs';
 import { rankStories, sameStory, tokens } from '../src/select.mjs';
 import { buildCaption, findProblem, writePost } from '../src/write.mjs';
+import { creditOf, licenceOk, usable } from '../src/photos.mjs';
 import { renderCard } from '../src/card.mjs';
 import { findCountry, findState } from '../src/places.mjs';
 
@@ -91,4 +92,14 @@ test('US page: keeps US stories, limits politics and crime, finds states', () =>
   assert.deepEqual(rankStories(all, us, { now: NOW, history }).map((s) => s.topic), ['weather']);
   assert.equal(findState('Snow hits West Virginia').properties.name, 'West Virginia');
   assert.equal(findState('Washington weighs new rules'), null);
+});
+
+test('photos: only reusable licences, with a credit', () => {
+  for (const ok of ['CC0', 'Public domain', 'CC BY 4.0', 'CC BY 2.0']) assert.ok(licenceOk(ok), ok);
+  for (const no of ['CC BY-SA 4.0', 'CC BY-NC 2.0', 'CC BY-ND 2.0', 'GFDL', 'Fair use', '']) assert.ok(!licenceOk(no), no);
+  const p = { image: 'x', jpeg: true, page: 'p', width: 2000, height: 1300, licence: 'CC BY 4.0', author: 'Jane Doe', via: 'Flickr' };
+  assert.ok(usable(p, new Set()));
+  assert.ok(!usable(p, new Set(['p'])));
+  assert.ok(!usable({ ...p, author: '' }, new Set()));
+  assert.equal(creditOf(p), 'Jane Doe / CC BY 4.0 / Flickr');
 });
