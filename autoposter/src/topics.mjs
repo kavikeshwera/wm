@@ -8,6 +8,7 @@ const TOPICS = [
   ['health', /\b(cdc|fda|health|vaccin\w*|flu|covid|measles|virus|outbreak|hospitals?|cancer|drug|medicare|medicaid|disease)\b/i],
   ['money', /\b(prices?|inflation|mortgage|rates?|jobs?|unemployment|wages?|stocks?|wall street|dow|nasdaq|fed|irs|tax\w*|social security|housing|retail\w*|shoppers|sales|layoffs?|tariffs?|economy|gas|grocer\w*|bank\w*|airlines?|flights?)\b/i],
   ['technology', /\b(ai|apple|google|microsoft|amazon|openai|nvidia|tesla|spacex|nasa|chips?|iphone|android|cyber\w*|hack\w*|data breach|robot\w*|software|app)\b/i],
+  ['entertainment', /\b(movies?|films?|hbo|netflix|disney|hulu|actors?|actress\w*|singers?|rapper|albums?|concerts?|grammys?|oscars?|emmys?|golden globes?|box office|hollywood|celebrit\w*|broadway|sitcom|tv (show|series))\b/i],
 ];
 export const topicOf = (title) => TOPICS.find(([, re]) => re.test(title))?.[0] ?? null;
-export const TOPIC_LABELS = { recall: 'Recall', weather: 'Weather', health: 'Health', money: 'Money', technology: 'Technology' };
+export const TOPIC_LABELS = { recall: 'Recall', weather: 'Weather', health: 'Health', money: 'Money', technology: 'Technology', entertainment: 'Entertainment' };

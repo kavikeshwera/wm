@@ -36,13 +36,16 @@
         "CBS Health",
         "ABC US",
         "CNBC Economy",
-        "NPR National"
+        "NPR National",
+        "CBS Entertainment",
+        "ABC Entertainment",
+        "Variety"
       ],
       "min_publishers": 2,
       "max_age_hours": 24,
       "same_story_hours": 48,
-      "max_posts_per_day": 8,
-      "min_minutes_between_posts": 110,
+      "max_posts_per_day": 12,
+      "min_minutes_between_posts": 105,
       "ai_label": "Summary written with AI from the reports listed above.",
       "country": "United States of America",
       "timezone": "America/New_York",
@@ -114,6 +117,26 @@
         {
           "name": "NPR National",
           "url": "https://feeds.npr.org/1003/rss.xml"
+        },
+        {
+          "name": "Google Top Stories",
+          "url": "https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "Google Entertainment",
+          "url": "https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "CBS Entertainment",
+          "url": "https://www.cbsnews.com/latest/rss/entertainment"
+        },
+        {
+          "name": "ABC Entertainment",
+          "url": "https://feeds.abcnews.com/abcnews/entertainmentheadlines"
+        },
+        {
+          "name": "Variety",
+          "url": "https://variety.com/feed/"
         }
       ],
       "prefer_topics": [
@@ -134,8 +157,8 @@
       ],
       "min_publishers_preferred": 1,
       "post_hours": [
-        6,
-        23
+        0,
+        24
       ],
       "reel": {
         "enabled": true,
@@ -143,7 +166,13 @@
           17,
           23
         ]
-      }
+      },
+      "queue": [
+        "hp-premiere-record",
+        "hp-lockhart",
+        "hp-new-characters"
+      ],
+      "trends_url": "https://trends.google.com/trending/rss?geo=US"
     }
   ]
 }

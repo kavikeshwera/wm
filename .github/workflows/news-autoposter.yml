@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'preview saves a sample only; live posts one story to Facebook now'
+        description: 'preview saves a sample only; auto posts if a slot is free; live posts now'
         type: choice
-        options: [preview, live]
+        options: [preview, auto, live]
         default: preview
       request:
         description: 'optional: name of a file in autoposter/requests to post instead of a news story'
@@ -59,10 +59,17 @@ jobs:
             git worktree add --orphan -b "$STATE_BRANCH" "$RUNNER_TEMP/state"
           fi
 
+      - name: Load Reel history
+        run: |
+          # A network error must stop the run instead of looking like an empty history.
+          git fetch -q --depth 1 origin reel-state
+          git show FETCH_HEAD:reels.json > "$RUNNER_TEMP/reels.json"
+
       - name: Pick, write and publish
         working-directory: autoposter
         env:
           STATE_DIR: ${{ runner.temp }}/state
+          REELS_FILE: ${{ runner.temp }}/reels.json
           FB_PAGES: ${{ github.event_name != 'push' && secrets.FB_PAGES || '' }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
@@ -71,7 +78,7 @@ jobs:
           REQUEST: ${{ inputs.request }}
         run: |
           case "$EVENT:$MODE" in
-            schedule:*) node src/run.mjs ;;
+            schedule:*|workflow_dispatch:auto) node src/run.mjs ;;
             workflow_dispatch:live) node src/run.mjs --now ${REQUEST:+"--request=$REQUEST"} ;;
             *) node src/run.mjs --preview ${REQUEST:+"--request=$REQUEST"} ;;
           esac

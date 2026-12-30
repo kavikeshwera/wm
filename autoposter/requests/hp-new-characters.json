@@ -1,0 +1,20 @@
+{
+  "page": "news",
+  "label": "Entertainment",
+  "topic": "entertainment",
+  "outlet": "Hollywood Life",
+  "url": "https://hollywoodlife.com/feature/harry-potter-season-2-cast-5560053/",
+  "headline": "Meet the new characters coming to HBO's Harry Potter in season 2",
+  "summary": "Season 2 of HBO's new Harry Potter series is adding some big names from Chamber of Secrets:\n\n• Dobby: Lenny Rush\n• Tom Riddle: Billy Barratt\n• Ginny Weasley: Bonnie Hill, taking over from Gracie Cochrane\n• Moaning Myrtle: Molly Hewitt-Richards\n• Colin Creevey: Jasper Ambrose\n\nSeason 1 is still running, with new episodes every week. Which character are you waiting for?",
+  "hashtags": [
+    "HarryPotter",
+    "HBO",
+    "Dobby",
+    "ChamberOfSecrets"
+  ],
+  "photo": {
+    "file": "hp-new-characters.jpg",
+    "credit": "mila-del-monte / Pixabay",
+    "page": "https://pixabay.com/photos/castle-hilltop-fortress-5745011/"
+  }
+}

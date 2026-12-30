@@ -1,0 +1,20 @@
+{
+  "page": "news",
+  "label": "Entertainment",
+  "topic": "entertainment",
+  "outlet": "NewsNation",
+  "url": "https://www.newsnationnow.com/entertainment-news/harry-potter-tv-series-hbo-record-ratings/",
+  "headline": "HBO's new Harry Potter series draws a record 46.8 million viewers",
+  "summary": "The new Harry Potter TV series is HBO's biggest premiere ever. About 46.8 million people worldwide watched the first episode in three days, according to the company's own numbers.\n\nTwo episodes arrived on Christmas Day, and the second drew 43.1 million viewers. Dominic McLaughlin plays Harry. The previous record belonged to House of the Dragon, with 28.8 million in 2022.\n\nHave you watched it yet?",
+  "hashtags": [
+    "HarryPotter",
+    "HBO",
+    "HBOMax",
+    "TVNews"
+  ],
+  "photo": {
+    "file": "hp-premiere-record.jpg",
+    "credit": "yousafbhutta / Pixabay",
+    "page": "https://pixabay.com/photos/couple-dark-room-watching-together-7025933/"
+  }
+}
