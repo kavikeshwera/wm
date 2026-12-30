@@ -40,7 +40,7 @@ async function requestedPost(name) {
     if (!res.ok) throw new Error(`The photo could not be downloaded: HTTP ${res.status}`);
     photo = { label: 'Image', ...r.photo, bytes: Buffer.from(await res.arrayBuffer()) };
   } else {
-    [photo] = await findPhotos(r.photo_searches ?? [], r.headline, { key: process.env.GEMINI_API_KEY, models: config.gemini_models, pixabay: process.env.PIXABAY_API_KEY, log });
+    [photo] = await findPhotos(r.photo_searches ?? [], r.photo_subject ?? r.headline, { key: process.env.GEMINI_API_KEY, models: config.gemini_models, pixabay: process.env.PIXABAY_API_KEY, log });
   }
   return {
     pageId: r.page,
@@ -109,15 +109,11 @@ async function runPage(page, creds, asked) {
 
   // Posts somebody asked for take the next free slots, in order.
   for (const name of live ? page.queue ?? [] : []) {
-    try {
-      const next = await requestedPost(name);
-      const link = cleanLink(next.story.lead.url);
-      if (history.some((h) => h.url === next.story.lead.url) || onPage.some((m) => m.includes(link))) continue;
-      return await publish(next.story, next.post, next.photo);
-    } catch (err) {
-      if (err.name === 'FacebookError') throw err; // It may have been published, so do not try again now.
-      log(`Queued post ${name} skipped: ${err.message}`);
-    }
+    let next;
+    try { next = await requestedPost(name); } catch (err) { log(`Queued post ${name} skipped: ${err.message}`); continue; }
+    const link = cleanLink(next.story.lead.url);
+    if (history.some((h) => h.url === next.story.lead.url) || onPage.some((m) => m.includes(link))) continue;
+    return publish(next.story, next.post, next.photo);
   }
 
   const trends = await loadTrends(page.trends_url, log);
