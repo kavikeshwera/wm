@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'preview saves a sample only; live publishes one Reel to Facebook now'
+        description: 'preview saves a sample only; auto publishes if one is due; live publishes now'
         type: choice
-        options: [preview, live]
+        options: [preview, auto, live]
         default: preview
   # Code changes only ever produce a preview.
   push:
@@ -31,7 +31,9 @@ jobs:
       NODE_NO_WARNINGS: '1'
       STATE_DIR: ${{ github.workspace }}/../reel-state
       REEL_DIR: ${{ github.workspace }}/../reel
-      LIVE: ${{ github.event_name == 'schedule' || inputs.mode == 'live' }}
+      LIVE: ${{ github.event_name == 'schedule' || inputs.mode == 'auto' || inputs.mode == 'live' }}
+      POSTS_FILE: ${{ github.workspace }}/../posts.json
+      MODE: ${{ inputs.mode }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,6 +51,8 @@ jobs:
             git fetch -q --depth 1 origin reel-state
             git show FETCH_HEAD:reels.json > "$STATE_DIR/reels.json"
           fi
+          git fetch -q --depth 1 origin autoposter-state
+          git show FETCH_HEAD:news/live.json > "$POSTS_FILE"
 
       - name: Is a Reel due?
         id: check
@@ -56,7 +60,7 @@ jobs:
         env:
           FB_PAGES: ${{ secrets.FB_PAGES }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then node src/reel-state.mjs due; else echo "due=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$MODE" = auto ]; then node src/reel-state.mjs due; else echo "due=true" >> "$GITHUB_OUTPUT"; fi
 
       - if: steps.check.outputs.due == 'true'
         run: npm ci --ignore-scripts

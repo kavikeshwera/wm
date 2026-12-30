@@ -33,7 +33,10 @@ const credentials = () => {
 const command = process.argv[1]?.endsWith('reel-state.mjs') ? process.argv[2] : null;
 
 if (command === 'due') {
-  const due = page.enabled && page.reel?.enabled && Boolean(process.env.FB_PAGES)
+  // Reels and posts share the same slots: never right after a post.
+  const posts = process.env.POSTS_FILE ? await reelHistory(process.env.POSTS_FILE) : [];
+  const spaced = Date.now() - Date.parse(posts.at(-1)?.time ?? 0) >= page.min_minutes_between_posts * 60_000;
+  const due = spaced && page.enabled && page.reel?.enabled && Boolean(process.env.FB_PAGES)
     && isDue(await reelHistory(), { timezone: page.timezone, hours: page.reel.post_hours });
   console.log(due ? "Today's Reel is due." : 'No Reel due now.');
   await appendFile(process.env.GITHUB_OUTPUT, `due=${due}\n`);

@@ -1,0 +1,62 @@
+name: News Clock
+
+# GitHub's own timer runs hours apart. This clock waits on the news-clock environment's wait timer, which uses no
+# machine while waiting, then starts one post or Reel and starts itself again. The timer below only restarts it.
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: news-clock
+  cancel-in-progress: false
+
+permissions:
+  actions: write # starts the post, the Reel and the next round
+  contents: read
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: vars.AUTOPOSTER_PAUSED != 'true'
+    environment: news-clock
+    env:
+      GH_TOKEN: ${{ github.token }}
+      STATE_DIR: ${{ github.workspace }}/../state
+      POSTS_FILE: ${{ github.workspace }}/../state/live.json
+      NODE_NO_WARNINGS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # settings may have changed during the wait
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Start the next post or Reel
+        env:
+          FB_PAGES: ${{ secrets.FB_PAGES }}
+        run: |
+          mkdir -p "$STATE_DIR"
+          git fetch -q --depth 1 origin reel-state && git show FETCH_HEAD:reels.json > "$STATE_DIR/reels.json"
+          git fetch -q --depth 1 origin autoposter-state && git show FETCH_HEAD:news/live.json > "$POSTS_FILE"
+          cd autoposter
+          npm ci --ignore-scripts --silent
+          export GITHUB_OUTPUT="$RUNNER_TEMP/due.txt"
+          node src/reel-state.mjs due
+          if grep -q 'due=true' "$GITHUB_OUTPUT"; then next=news-reel.yml; else next=news-autoposter.yml; fi
+          echo "Starting $next"
+          gh workflow run "$next" --repo "$GITHUB_REPOSITORY" --ref main -f mode=auto
+
+      - name: Start the next round
+        if: always()
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions"
+          started=$(date -d "$(gh api "$runs/runs/$GITHUB_RUN_ID" --jq .run_started_at)" +%s)
+          waited=$(( ($(date +%s) - started) / 60 ))
+          # Without the wait timer this would loop without a pause, so it stops here instead.
+          if [ "$waited" -lt 60 ]; then echo "::warning::No wait timer on the news-clock environment (waited ${waited} min)."; exit 0; fi
+          others=$(gh api "$runs/workflows/news-clock.yml/runs?per_page=20" --jq "[.workflow_runs[] | select(.status != \"completed\" and .id != $GITHUB_RUN_ID)] | length")
+          if [ "$others" -gt 0 ]; then echo 'The next round is already waiting.'; exit 0; fi
+          gh workflow run news-clock.yml --repo "$GITHUB_REPOSITORY" --ref main

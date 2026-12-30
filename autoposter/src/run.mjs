@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { loadItems } from './feeds.mjs';
 import { rankStories } from './select.mjs';
+import { loadTrends } from './trends.mjs';
 import { buildCaption, cleanLink, writePost } from './write.mjs';
 import { findPhotos } from './photos.mjs';
 import { renderCard } from './card.mjs';
@@ -31,13 +32,21 @@ function readCredentials() {
 async function requestedPost(name) {
   if (!/^[a-z0-9-]+$/.test(name)) throw new Error('A request name may only use a-z, 0-9 and dashes.');
   const r = JSON.parse(await readFile(new URL(`../requests/${name}.json`, import.meta.url), 'utf8'));
-  const res = await fetch(r.photo.url, { signal: AbortSignal.timeout(60_000) });
-  if (!res.ok) throw new Error(`The photo could not be downloaded: HTTP ${res.status}`);
+  let photo;
+  if (r.photo?.file) {
+    photo = { ...r.photo, bytes: await readFile(new URL(`../requests/${r.photo.file}`, import.meta.url)) };
+  } else if (r.photo) {
+    const res = await fetch(r.photo.url, { signal: AbortSignal.timeout(60_000) });
+    if (!res.ok) throw new Error(`The photo could not be downloaded: HTTP ${res.status}`);
+    photo = { label: 'Image', ...r.photo, bytes: Buffer.from(await res.arrayBuffer()) };
+  } else {
+    [photo] = await findPhotos(r.photo_searches ?? [], r.headline, { key: process.env.GEMINI_API_KEY, models: config.gemini_models, pixabay: process.env.PIXABAY_API_KEY, log });
+  }
   return {
     pageId: r.page,
     post: { headline: r.headline, summary: r.summary, hashtags: r.hashtags, ai: true },
     story: { lead: { url: r.url, title: r.headline, description: '', outlet: r.outlet, group: 'request', time: Date.now() }, others: [], topic: r.topic, label: r.label },
-    photo: { bytes: Buffer.from(await res.arrayBuffer()), credit: r.photo.credit, label: 'Image', zoom: r.photo.zoom },
+    photo,
   };
 }
 
@@ -63,7 +72,9 @@ async function runPage(page, creds, asked) {
   if (!now && live && page.post_hours && (hour < page.post_hours[0] || hour >= page.post_hours[1])) return log('Outside posting hours.');
 
   const today = history.filter((h) => time - Date.parse(h.time) < 86_400_000).length;
-  const sinceLast = (time - Date.parse(history.at(-1)?.time ?? 0)) / 60_000;
+  // Reels and posts share the same slots, so the newest of either counts.
+  const reels = process.env.REELS_FILE ? await loadHistory(process.env.REELS_FILE) : [];
+  const sinceLast = (time - Math.max(...[history.at(-1), reels.at(-1)].map((h) => Date.parse(h?.time ?? 0)))) / 60_000;
   if (!now && live && today >= page.max_posts_per_day) return log('Daily limit reached.');
   if (!now && live && sinceLast < page.min_minutes_between_posts) return log('Last post is too recent.');
 
@@ -85,6 +96,7 @@ async function runPage(page, creds, asked) {
     });
     await writeFile(file, `${JSON.stringify(history.slice(-300), null, 1)}\n`);
     await writeFile(join(dir, `latest-${mode}.jpg`), image);
+    if (photo && !live) await writeFile(join(dir, 'latest-photo.jpg'), photo.bytes);
     await writeFile(join(dir, `latest-${mode}.txt`), `${caption}\n`);
     log(live ? `Published ${postId}: ${post.headline}` : `Preview saved: ${post.headline}`);
   };
@@ -95,9 +107,23 @@ async function runPage(page, creds, asked) {
     return publish(asked.story, asked.post, asked.photo);
   }
 
-  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history: live ? history : history.slice(-3) });
+  // Posts somebody asked for take the next free slots, in order.
+  for (const name of live ? page.queue ?? [] : []) {
+    try {
+      const next = await requestedPost(name);
+      const link = cleanLink(next.story.lead.url);
+      if (history.some((h) => h.url === next.story.lead.url) || onPage.some((m) => m.includes(link))) continue;
+      return await publish(next.story, next.post, next.photo);
+    } catch (err) {
+      if (err.name === 'FacebookError') throw err; // It may have been published, so do not try again now.
+      log(`Queued post ${name} skipped: ${err.message}`);
+    }
+  }
+
+  const trends = await loadTrends(page.trends_url, log);
+  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history: live ? history : history.slice(-3), trends });
   log(`Eligible stories: ${stories.length}`);
-  stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}] ${s.lead.title} (${s.lead.outlet})`));
+  stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}${s.trend ? ` TRENDING ${s.trend}` : ''}] ${s.lead.title} (${s.lead.outlet})`));
 
   for (const story of stories.slice(0, 5)) {
     if (onPage.some((m) => m.includes(cleanLink(story.lead.url)))) continue;

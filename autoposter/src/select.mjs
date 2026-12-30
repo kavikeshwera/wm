@@ -1,6 +1,7 @@
 // Groups reports of the same event and ranks events by how many independent publishers carry them.
 import { findCountry } from './places.mjs';
 import { topicOf } from './topics.mjs';
+import { trendFor } from './trends.mjs';
 import { classifyByKeyword } from './worldmonitor.mjs';
 
 const STOP = new Set(('the and for with from that this into over after before amid says said say will would could has have had are was were '
@@ -32,7 +33,7 @@ export const canonicalUrl = (url) => {
 
 const WEIGHT = { critical: 6, high: 4, medium: 2, low: 1, info: 0 };
 
-export function rankStories(items, page, { now = Date.now(), history = [] } = {}) {
+export function rankStories(items, page, { now = Date.now(), history = [], trends = [] } = {}) {
   const maxAge = page.max_age_hours * 3_600_000;
   const fresh = items
     .filter((i) => i.time <= now + 600_000 && now - i.time <= maxAge)
@@ -52,6 +53,10 @@ export function rankStories(items, page, { now = Date.now(), history = [] } = {}
   const topicCount = {};
   for (const h of history) if (h.topic && now - Date.parse(h.time) < 86_400_000) topicCount[h.topic] = (topicCount[h.topic] ?? 0) + 1;
 
+  // A second angle on a person or event already posted today should wait for something new.
+  const todayTitles = history.filter((h) => now - Date.parse(h.time) < 86_400_000).map((h) => tokens(`${h.title} ${h.headline ?? ''}`));
+  const followUp = (t) => todayTitles.some((p) => [...t].filter((w) => p.has(w)).length >= 2);
+
   const stories = [];
   for (const lead of fresh) {
     if (!leads.has(lead.feed) || lead.viaGoogle) continue;
@@ -59,12 +64,14 @@ export function rankStories(items, page, { now = Date.now(), history = [] } = {}
     if (usedUrls.has(canonicalUrl(lead.url)) || usedTitles.some((t) => sameStory(t, lead.tokens))) continue;
 
     const topic = topicOf(lead.title);
+    const trend = trendFor(lead.tokens, trends);
+    const wanted = preferred.has(topic) || topic === 'entertainment' || trend;
     if (limited.has(topic) && limitReached) continue;
     if (page.country) {
       const place = findCountry(lead.title);
       if (place && place.properties.name !== page.country) continue;
       // Business and tech feeds are international, so without a place they must at least be a topic we want.
-      if (!place && lead.group !== 'us' && !preferred.has(topic)) continue;
+      if (!place && lead.group !== 'us' && !wanted) continue;
     }
 
     const byPublisher = new Map([[lead.publisher, lead]]);
@@ -83,10 +90,12 @@ export function rankStories(items, page, { now = Date.now(), history = [] } = {}
     stories.push({
       lead,
       topic,
+      trend,
       others: [...byPublisher.values()].slice(1, 6),
       publishers: byPublisher.size,
       score: byPublisher.size * 5 + WEIGHT[threat.level] - ageHours * 0.6 
         + (preferred.has(topic) ? 8 : 0) - (limited.has(topic) ? 12 : 0)
+        + (trend ? 10 : 0) - (followUp(lead.tokens) ? 12 : 0)
         - (topicCount[topic] ?? 0) * 4
         - ((topic ? topic === history.at(-1)?.topic : lead.group === lastGroup) ? 3 : 0),
     });

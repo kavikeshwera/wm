@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanText, parseFeed } from '../src/feeds.mjs';
+import { parseTrends, trendFor } from '../src/trends.mjs';
 import { isDue } from '../src/reel-state.mjs';
+import { tokens as words } from '../src/select.mjs';
 import { rankStories, sameStory, tokens } from '../src/select.mjs';
 import { buildCaption, findProblem, writePost } from '../src/write.mjs';
 import { creditOf, licenceOk, usable } from '../src/photos.mjs';
@@ -113,4 +115,12 @@ test('reel: due once a day in the evening, Eastern time', () => {
   assert.equal(isDue([], { ...o, now: Date.parse('2026-12-26T14:00:00Z') }), false);
   assert.equal(isDue([{ time: '2026-12-26T14:40:00Z' }], { ...o, now: evening }), false);
   assert.equal(isDue([{ time: '2026-12-26T02:00:00Z' }], { ...o, now: evening }), true);
+});
+
+test('trends: matches full search terms and listed reports, not single vague words', () => {
+  const trends = parseTrends(`<rss><channel><item><title>rose parade</title></item><item><title>texas</title>
+    <ht:news_item><ht:news_item_title>Texas grid operator warns of blackouts tonight</ht:news_item_title></ht:news_item></item></channel></rss>`);
+  assert.equal(trendFor(words('Storm could postpone Rose Parade in Pasadena'), trends), 'rose parade');
+  assert.equal(trendFor(words('Texas teacher wins lottery'), trends), null);
+  assert.equal(trendFor(words('Grid operator in Texas warns blackouts possible'), trends), 'texas');
 });
