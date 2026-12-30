@@ -167,11 +167,7 @@
           23
         ]
       },
-      "queue": [
-        "hp-premiere-record",
-        "hp-lockhart",
-        "hp-new-characters"
-      ],
+      "queue": [],
       "trends_url": "https://trends.google.com/trending/rss?geo=US"
     }
   ]
