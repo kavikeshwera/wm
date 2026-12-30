@@ -12,10 +12,9 @@
     "HBOMax",
     "TVNews"
   ],
-  "photo_searches": [
-    "popcorn television night",
-    "popcorn bowl movie night",
-    "watching tv dark room"
-  ],
-  "photo_subject": "Watching a big new TV series at home at night. Reject anything with an app logo, a brand name, a film poster or a readable title"
+  "photo": {
+    "file": "hp-premiere-record.jpg",
+    "credit": "yousafbhutta / Pixabay",
+    "page": "https://pixabay.com/photos/couple-dark-room-watching-together-7025933/"
+  }
 }

@@ -12,10 +12,9 @@
     "Dobby",
     "ChamberOfSecrets"
   ],
-  "photo_searches": [
-    "castle night moon",
-    "castle fog Scotland",
-    "medieval castle dusk"
-  ],
-  "photo_subject": "A moody old castle, for a fantasy series set in a castle school (any real castle is fine, it is labelled as a file photo)"
+  "photo": {
+    "file": "hp-new-characters.jpg",
+    "credit": "mila-del-monte / Pixabay",
+    "page": "https://pixabay.com/photos/castle-hilltop-fortress-5745011/"
+  }
 }

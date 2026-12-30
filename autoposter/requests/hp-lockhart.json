@@ -12,9 +12,9 @@
     "HBO",
     "ChamberOfSecrets"
   ],
-  "photo_searches": [
-    "Kit Harington",
-    "antique books quill ink",
-    "old library shelves books"
-  ]
+  "photo": {
+    "file": "hp-lockhart.jpg",
+    "credit": "Peter Kudlacz / CC BY 2.0 / Flickr",
+    "page": "https://www.flickr.com/photos/35457763@N07/52355236879"
+  }
 }
