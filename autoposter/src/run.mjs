@@ -32,6 +32,8 @@ function readCredentials() {
 async function requestedPost(name) {
   if (!/^[a-z0-9-]+$/.test(name)) throw new Error('A request name may only use a-z, 0-9 and dashes.');
   const r = JSON.parse(await readFile(new URL(`../requests/${name}.json`, import.meta.url), 'utf8'));
+  // A greeting: finished picture and text, no news source, usually scheduled.
+  if (r.card) return { pageId: r.page, greeting: { ...r, key: `request:${name}`, image: await readFile(new URL(`../requests/${r.card}`, import.meta.url)) } };
   let photo;
   if (r.photo?.file) {
     photo = { ...r.photo, bytes: await readFile(new URL(`../requests/${r.photo.file}`, import.meta.url)) };
@@ -94,12 +96,23 @@ async function runPage(page, creds, asked) {
       time: new Date(time).toISOString(), url: story.lead.url, title: story.lead.title,
       related: story.others.map((o) => o.title), group: story.lead.group, topic: story.topic, headline: post.headline, ai: post.ai, photo: photo?.page, postId,
     });
-    await writeFile(file, `${JSON.stringify(history.slice(-300), null, 1)}\n`);
+    await writeFile(file, `${JSON.stringify([...history.filter((h) => h.url.startsWith('request:')), ...history.filter((h) => !h.url.startsWith('request:')).slice(-300)], null, 1)}\n`);
     await writeFile(join(dir, `latest-${mode}.jpg`), image);
     if (photo && !live) await writeFile(join(dir, 'latest-photo.jpg'), photo.bytes);
     await writeFile(join(dir, `latest-${mode}.txt`), `${caption}\n`);
     log(live ? `Published ${postId}: ${post.headline}` : `Preview saved: ${post.headline}`);
   };
+
+  if (asked?.greeting) {
+    const { key, headline, caption, image, publish_at: publishAt } = asked.greeting;
+    if (live && history.some((h) => h.url === key)) return log('This post was already sent to Facebook.');
+    if (publishAt && Date.parse(publishAt) - time < 15 * 60_000) throw new Error('The publishing time is too close or already past.');
+    const postId = live ? await publishPhoto(config.graph_version, creds, { caption, image, publishAt }) : null;
+    // Kept at the front, so it does not count as the latest post and block the next news slot.
+    history.unshift({ time: new Date(time).toISOString(), url: key, title: headline, related: [], headline, publishAt, postId });
+    await writeFile(file, `${JSON.stringify(history, null, 1)}\n`);
+    return log(live ? `${publishAt ? `Scheduled for ${publishAt}` : 'Published'} ${postId}: ${headline}` : `Preview: ${headline}`);
+  }
 
   if (asked) {
     const link = cleanLink(asked.story.lead.url);
