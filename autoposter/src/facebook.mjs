@@ -22,10 +22,14 @@ export async function recentMessages(version, { id, token }) {
   return (body.data ?? []).map((p) => p.message ?? '');
 }
 
-export async function publishPhoto(version, { id, token }, { caption, image }) {
+export async function publishPhoto(version, { id, token }, { caption, image, publishAt }) {
   const form = new FormData();
   form.set('message', caption);
-  form.set('published', 'true');
+  form.set('published', String(!publishAt));
+  if (publishAt) { // Facebook holds the post and publishes it at that time by itself.
+    form.set('scheduled_publish_time', String(Math.floor(Date.parse(publishAt) / 1000)));
+    form.set('unpublished_content_type', 'SCHEDULED');
+  }
   form.set('source', new Blob([image], { type: 'image/jpeg' }), 'news.jpg');
   // Never retried automatically: a timeout may still have published the post.
   const body = await call(version, `${id}/photos`, { method: 'POST', headers: auth(token), body: form });
