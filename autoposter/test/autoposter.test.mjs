@@ -155,3 +155,19 @@ test('slots: 4 Reels, then 1 post, and no story twice', () => {
   const greeting = { time: '2027-01-01T20:30:00Z', url: 'request:hello', title: 'hi' };
   assert.equal(minutesSinceLast([greeting, ...posts], reels, Date.parse('2027-01-01T21:00:00Z')), 60);
 });
+
+test('trending: any category, big stories first, news from abroad only when it is big', () => {
+  const page = { ...PAGE, country: 'United States of America', trending: true, prefer_topics: [], limit_topics: [], min_publishers: 1 };
+  const one = (title, n, extra = {}) => ({ title, url: `https://e.com/${n}`, time: NOW - 3_600_000, outlet: 'E', publisher: 'e.com', group: 'us', viaGoogle: false, feed: page.lead_sources[0], rank: n, description: 'x'.repeat(80), ...extra });
+  const items = [
+    one('Senate approves budget package after marathon session', 1),
+    one('Quarterback Smith leads Chiefs touchdown comeback against Bills', 2),
+    one('France pension strike closes Paris metro stations', 3),
+    one('Japan earthquake triggers tsunami warning along coast', 4),
+    one('Chiefs comeback: quarterback Smith touchdown beats Bills', 0, { feed: 'Google Top Stories', viaGoogle: true, publisher: 'g.com', url: 'https://g.com/1', description: '' }),
+    one('Tsunami warning along Japan coast after earthquake', 5, { feed: 'Google Top Stories', viaGoogle: true, publisher: 'g.com', url: 'https://g.com/2', description: '' }),
+  ];
+  const ranked = rankStories(items, page, { now: NOW });
+  assert.deepEqual(ranked.map((s) => s.lead.url.at(-1)), ['2', '4', '1']);
+  assert.equal(ranked[1].abroad, true);
+});

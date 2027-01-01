@@ -39,7 +39,12 @@
         "NPR National",
         "CBS Entertainment",
         "ABC Entertainment",
-        "Variety"
+        "Variety",
+        "ESPN",
+        "CBS Sports",
+        "CBS World",
+        "NPR World",
+        "CBS Politics"
       ],
       "min_publishers": 2,
       "max_age_hours": 24,
@@ -137,25 +142,41 @@
         {
           "name": "Variety",
           "url": "https://variety.com/feed/"
+        },
+        {
+          "name": "Google Sports",
+          "url": "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "Google World",
+          "url": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "ESPN",
+          "url": "https://www.espn.com/espn/rss/news"
+        },
+        {
+          "name": "CBS Sports",
+          "url": "https://www.cbssports.com/rss/headlines/"
+        },
+        {
+          "name": "CBS World",
+          "url": "https://www.cbsnews.com/latest/rss/world"
+        },
+        {
+          "name": "NPR World",
+          "url": "https://feeds.npr.org/1004/rss.xml"
+        },
+        {
+          "name": "CBS Politics",
+          "url": "https://www.cbsnews.com/latest/rss/politics"
         }
       ],
-      "prefer_topics": [
-        "money",
-        "weather",
-        "recall",
-        "health",
-        "technology"
-      ],
-      "limit_topics": [
-        "politics",
-        "crime",
-        "conflict"
-      ],
-      "max_limited_per_day": 5,
+      "prefer_topics": [],
+      "limit_topics": [],
       "default_hashtags": [
         "USNews"
       ],
-      "min_publishers_preferred": 1,
       "post_hours": [
         0,
         24
@@ -169,7 +190,8 @@
         ]
       },
       "queue": [],
-      "trends_url": "https://trends.google.com/trending/rss?geo=US"
+      "trends_url": "https://trends.google.com/trending/rss?geo=US",
+      "trending": true
     }
   ]
 }

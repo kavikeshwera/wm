@@ -239,8 +239,8 @@ async function main() {
   note(roundup ? 'Making a round-up.' : 'Making a single-story Reel.');
   const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page, {
     history: roundup ? usedStories([], roundups) : usedStories(posts, reels), trends: await loadTrends(page.trends_url, note),
-  }).filter((s) => s.topic !== 'crime');
-  note(`Eligible stories: ${stories.length}`);
+  }).filter((s) => s.topic !== 'crime'); // Killings and assaults are told as photo posts, not with a cheerful voice and stock clips.
+  note(`Eligible stories: ${stories.length}. Biggest: ${stories.slice(0, 8).map((s) => `${s.lead.title}${s.trend ? ` (trending: ${s.trend})` : ''}${s.topRank == null ? '' : ` (top ${s.topRank + 1})`}`).join(' | ')}`);
   // Different topics first, everyday ones before politics and conflict, then second stories to fill up.
   const seen = new Set();
   const first = stories.filter((s) => !seen.has(s.topic) && seen.add(s.topic));
@@ -253,9 +253,16 @@ async function main() {
     const post = await writePost(story, page, gemini);
     if (!post?.ai) continue;
     const want = roundup ? 2 : 3;
-    const options = { ...gemini, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used };
+    const options = { ...gemini, country: story.abroad ? null : page.country, pixabay: process.env.PIXABAY_API_KEY, used };
     const found = await findClips(post.photoSearches, post.headline, { ...options, count: want, frames: clipFrames });
-    if (found.length < want) found.push(...await findPhotos(post.photoSearches, post.headline, { ...options, count: want - found.length }));
+    // The person the story is about comes first; stock photos only fill what is missing.
+    if (post.people.length) {
+      const photos = await findPhotos(post.photoSearches, post.headline, { ...options, people: post.people, count: found.length ? 1 : want });
+      const [face] = photos;
+      if (face?.person) found.unshift(...photos); else if (!found.length) found.push(...photos);
+      found.splice(want);
+    }
+    if (!found.length) found.push(...await findPhotos(post.photoSearches, post.headline, { ...options, count: want }));
     if (!found.length) continue;
     const text = spokenText(post.summary, roundup ? 42 : 75);
     const wav = `${out}/s${scenes.length}.wav`;
@@ -266,7 +273,7 @@ async function main() {
     for (const [i, m] of found.entries()) { used.add(m.page); media.push({ img: await load(m, `${out}/s${scenes.length}${i}.mp4`), credit: m.credit, page: m.page }); }
     scenes.push({
       kind: 'story', wav, speech, lead: 0.35, seconds: speech + 0.75, media, post,
-      headline: post.headline, label: TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, title: story.lead.title, topic: story.topic, text, chunks: captionChunks(text),
+      headline: post.headline, label: story.abroad ? 'World' : TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, title: story.lead.title, topic: story.topic, text, chunks: captionChunks(text),
     });
     note(`Story ${scenes.length}: ${post.headline} | ${text}`);
   }

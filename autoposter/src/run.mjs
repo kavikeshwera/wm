@@ -133,7 +133,7 @@ async function runPage(page, creds, asked) {
   const trends = await loadTrends(page.trends_url, log);
   const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history: live ? usedStories(history, reels) : history.slice(-3), trends });
   log(`Eligible stories: ${stories.length}`);
-  stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}${s.trend ? ` TRENDING ${s.trend}` : ''}] ${s.lead.title} (${s.lead.outlet})`));
+  stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}${s.trend ? ` TRENDING ${s.trend}` : ''}${s.topRank == null ? '' : ` TOP ${s.topRank + 1}`}] ${s.lead.title} (${s.lead.outlet})`));
 
   for (const story of stories.slice(0, 5)) {
     if (onPage.some((m) => m.includes(cleanLink(story.lead.url)))) continue;
@@ -141,7 +141,7 @@ async function runPage(page, creds, asked) {
     if (!post) { log(`Skipped: ${story.lead.title}`); continue; }
 
     const [photo] = await findPhotos(post.photoSearches, post.headline, {
-      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used: usedMedia(history, reels), log,
+      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: story.abroad ? null : page.country, people: post.people, pixabay: process.env.PIXABAY_API_KEY, used: usedMedia(history, reels), log,
     });
     await publish(story, post, photo);
     return;
