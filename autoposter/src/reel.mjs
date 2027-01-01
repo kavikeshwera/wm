@@ -367,10 +367,7 @@ async function main() {
     note(`Story ${scenes.length}: ${post.headline} | ${text} | pictures: ${found.map((m) => `${m.real ? 'exact' : 'general'} ${m.page}`).join(', ')}`);
   }
   if (!scenes.length) throw new Error('No story with pictures for a Reel right now.');
-  if (roundup && scenes.length < 3) {
-    roundup = false;
-    scenes.splice(1).forEach((s) => s.media.forEach((m) => m.img.close?.()));
-  }
+  if (scenes.length < 3) roundup = false;
 
   const date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: page.timezone });
   const extra = (kind, text) => { const wav = `${out}/${kind}.wav`; const speech = say(text, wav); return { kind, wav, speech, lead: 0.2, seconds: speech + 0.5 }; };
