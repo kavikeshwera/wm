@@ -1,4 +1,4 @@
-import { timeWords } from '../src/reel.mjs';
+import { sentencesOf, timeWords } from '../src/reel.mjs';
 import { minutesSinceLast, reelIsNext, usedStories } from '../src/slots.mjs';
 import { isDated, rightTime, wrongYear } from '../src/photos.mjs';
 import assert from 'node:assert/strict';
@@ -180,4 +180,9 @@ test('captions: every word is timed, in order, inside its sentence', () => {
   assert.ok(words.every((w, i) => w.to > w.from && (!i || w.from >= words[i - 1].from)));
   assert.equal(words.find((w) => w.w === 'The').from, 3.2);
   assert.ok(Math.abs(words.at(-1).to - 5.2) < 1e-6);
+});
+
+test('sentences: abbreviations do not split', () => {
+  assert.deepEqual(sentencesOf('The game moves to Saturday, Jan. 2. U.S. officials agreed with St. Louis. It cost $3.5 million!'),
+    ['The game moves to Saturday, Jan. 2.', 'U.S. officials agreed with St. Louis.', 'It cost $3.5 million!']);
 });

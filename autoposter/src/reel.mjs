@@ -19,13 +19,18 @@ const [W, H, FPS] = [1080, 1920, 30];
 const M = 64;
 const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
+// "Jan. 2", "U.S. officials" and "St. Louis" do not end a sentence.
+const ABBREVIATION = /\b(Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|Mr|Mrs|Ms|Dr|St|Gov|Sen|Rep|Gen|Lt|Sgt|Jr|Sr|No|vs|Inc|Co|Corp|[A-Z])\.(?=\s)/g;
+export const sentencesOf = (text) => (text.replace(ABBREVIATION, '$1\u0001').match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]*/g) ?? [text])
+  .map((s) => s.replace(/\u0001/g, '.').trim()).filter(Boolean);
+
 // Whole sentences only, up to about 12 seconds of speech.
 export function spokenText(summary, maxWords = 42) {
-  const sentences = summary.match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]+/g) ?? [summary];
-  let out = sentences[0].trim();
+  const sentences = sentencesOf(summary);
+  let out = sentences[0];
   for (const s of sentences.slice(1)) {
     if (`${out} ${s}`.split(/\s+/).length > maxWords) break;
-    out += ` ${s.trim()}`;
+    out += ` ${s}`;
   }
   return out;
 }
@@ -40,9 +45,9 @@ export function timeWords(sentences, size = 22) {
     const total = words.reduce((a, w) => a + weight(w), 0);
     let at = start;
     let chunk = null;
-    for (const w of words) {
+    for (const [i, w] of words.entries()) {
       const to = at + (weight(w) / total) * seconds;
-      if (!chunk || `${chunk.words.map((x) => x.w).join(' ')} ${w}`.length > size) chunks.push(chunk = { from: at, words: [] });
+      if (!chunk || `${chunk.words.map((x) => x.w).join(' ')} ${w}`.length > size + (i === words.length - 1 && w.length < 7 ? 8 : 0)) chunks.push(chunk = { from: at, words: [] });
       chunk.words.push({ w, from: at, to });
       at = to;
     }
@@ -267,7 +272,7 @@ const say = (text, file) => {
 
 // Sentence by sentence, so captions and voice meet again at every full stop.
 function sayTimed(text, file) {
-  const parts = (text.match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]+/g) ?? [text]).map((s) => s.trim());
+  const parts = sentencesOf(text);
   const pause = 0.14;
   const args = ['-y', '-v', 'error'];
   let start = 0;
@@ -339,12 +344,18 @@ async function main() {
     }
     if (!found.length) found.push(...await findPhotos(post.photoSearches, post.headline, { ...options, count: want }));
     if (!found.length) continue;
+    if (!next.found && found.length < want) {
+      const taken = new Set([...used, ...found.map((m) => m.page)]);
+      found.push(...await findPhotos(post.photoSearches, post.headline, { ...options, used: taken, count: want - found.length }));
+    }
     // One real photo beats several stock clips.
     if (!next.found && !found.some((m) => m.real)) {
       const [photo] = await findPhotos(post.photoSearches, post.headline, { ...options, count: 1 });
       if (photo?.real) { found.unshift(photo); found.splice(want); }
     }
-    if (!roundup && !next.found && !found.some((m) => m.real)) { spare ??= { story, post, found }; continue; }
+    // One still for a whole Reel is dull: a single story needs moving pictures or at least two photos.
+    const rich = found.length > 1 || found[0].video;
+    if (!roundup && !next.found && !(rich && found.some((m) => m.real))) { if (!spare || (rich && !spare.rich)) spare = { story, post, found, rich }; continue; }
     const text = spokenText(post.summary, roundup ? 42 : 75);
     const wav = `${out}/s${scenes.length}.wav`;
     const { speech, chunks } = sayTimed(text, wav);

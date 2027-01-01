@@ -145,6 +145,7 @@ Reply with the numbers of up to 3 good photos in picks, best first, or an empty 
 ${person ? `The photo must be a clear, respectful picture of ${person}, and the title given with it must say so. Reject group photos where it is unclear who is who, old or unflattering pictures, and photos with other people in focus. Reject any photo that` : 'Reject any photo that has a recognizable person as its subject,'} shows injury, death or a weapon pointed at people, has a watermark or large text,
 is a map, chart, logo, scan, screenshot, illustration or computer-generated picture, shows a different kind of ship, aircraft, vehicle or building than the one in the story, or could make readers believe something false about the story.
 Every picture is labelled as a file photo, so a real picture of the same place, stadium, building, agency, company or product is good even when it does not show the event itself or its weather. Prefer such real, specific pictures (titles starting with File:) over generic stock.
+Never let a similar event or place stand in for the real one: for a flood, fire, crash, storm, explosion, protest or game, reject pictures of any other flood, fire, crash, storm, explosion, protest or game, wherever it was. Show the actual place, team, agency or company instead.
 Today is ${new Date().toISOString().slice(0, 10)}. Reject any photo that shows a year other than ${yearNow()}, or that is clearly from an earlier edition of a yearly event.${country ? `
 The story is about ${country}. Read every sign, board, flag, plate and photo title: reject any photo that shows or names a place, airline route or language from another country. Also reject signs whose wording or design is not used there (for example "Arrivals hall" or "Baggage hall" in an American airport). If unsure, reject it.` : ''}` }];
   candidates.forEach((c, i) => parts.push({ text: `Photo ${i + 1}: ${c.title}` }, { inlineData: { mimeType: c.type, data: c.bytes.toString('base64') } }));
@@ -197,6 +198,7 @@ export async function findPhotos(queries, headline, { key, models, country, peop
   if (photos.length >= count) return photos;
   try {
     const pool = new Map();
+    if (real.length) log(`Archive searches: ${real.join(' | ')}`);
     for (const q of real.slice(0, 3)) {
       for (const licence of ['unrestricted', 'attribution']) {
         try { (await commons(q, licence)).filter((p) => !p.person && usable(p, used) && rightTime(p, headline)).slice(0, 2).forEach((p) => pool.set(p.page, p)); } catch (err) { log(`Photo search problem: ${err.message}`); }
