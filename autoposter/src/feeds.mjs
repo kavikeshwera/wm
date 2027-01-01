@@ -64,6 +64,7 @@ export function parseFeed(xml, feed, group) {
     items.push({
       title, url, time, outlet, publisher, group, viaGoogle,
       feed: feed.name,
+      rank: items.length,
       description: viaGoogle ? '' : cleanText(it.description ?? it.summary).slice(0, 900),
     });
   }

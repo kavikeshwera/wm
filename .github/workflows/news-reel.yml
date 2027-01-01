@@ -1,9 +1,7 @@
 name: News Reel
 
 on:
-  schedule:
-    # Checks twice an hour; config.json decides when the one daily Reel is really due.
-    - cron: '23,53 * * * *'
+  # News Clock starts the real Reels.
   workflow_dispatch:
     inputs:
       mode:
@@ -11,6 +9,11 @@ on:
         type: choice
         options: [preview, auto, live]
         default: preview
+      kind:
+        description: 'auto makes one round-up each evening and single stories the rest of the day'
+        type: choice
+        options: [auto, single, roundup]
+        default: auto
   # Code changes only ever produce a preview.
   push:
     paths: ['autoposter/src/reel.mjs', 'autoposter/src/photos.mjs', '.github/workflows/news-reel.yml']
@@ -20,6 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: write # starts a photo post when no Reel can be made
   contents: write # stores history on reel-state and samples on reel-preview
 
 jobs:
@@ -31,9 +35,10 @@ jobs:
       NODE_NO_WARNINGS: '1'
       STATE_DIR: ${{ github.workspace }}/../reel-state
       REEL_DIR: ${{ github.workspace }}/../reel
-      LIVE: ${{ github.event_name == 'schedule' || inputs.mode == 'auto' || inputs.mode == 'live' }}
+      LIVE: ${{ inputs.mode == 'auto' || inputs.mode == 'live' }}
       POSTS_FILE: ${{ github.workspace }}/../posts.json
       MODE: ${{ inputs.mode }}
+      REEL_KIND: ${{ inputs.kind || 'single' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -60,7 +65,7 @@ jobs:
         env:
           FB_PAGES: ${{ secrets.FB_PAGES }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$MODE" = auto ]; then node src/reel-state.mjs due; else echo "due=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$MODE" = auto ]; then node src/reel-state.mjs due; else echo "due=true" >> "$GITHUB_OUTPUT"; fi
 
       - if: steps.check.outputs.due == 'true'
         run: npm ci --ignore-scripts
@@ -77,6 +82,7 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
       - name: Make the Reel
+        id: make
         if: steps.check.outputs.due == 'true'
         working-directory: autoposter
         env:
@@ -114,3 +120,10 @@ jobs:
           cp "$RUNNER_TEMP/run.txt" "$REEL_DIR"/reel.mp4 "$REEL_DIR"/caption.txt "$REEL_DIR"/script.txt "$RUNNER_TEMP/out/" 2>/dev/null || true
           (push "$RUNNER_TEMP/out" reel-preview) || ok=1
           exit $ok
+
+      - name: Fill the slot with a post instead
+        # Only when the video itself failed. After a publishing problem the Reel may be online already.
+        if: always() && steps.make.outcome == 'failure' && inputs.mode == 'auto'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run news-autoposter.yml --repo "$GITHUB_REPOSITORY" --ref main -f mode=auto

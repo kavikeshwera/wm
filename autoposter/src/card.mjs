@@ -23,11 +23,11 @@ const LABELS = { finance: 'Business', tech: 'Technology', energy: 'Energy' };
 const W = 1080;
 const H = 1350;
 const M = 72;
-const INK = '#0b2545';
-const SEA = '#dbe7ee';
-const LAND = '#ffffff';
-const LINE = '#9fb6c4';
-const HOT = '#e4572e';
+export const INK = '#0c0d10';
+export const HOT = '#ffd21f';
+const SEA = '#16181d';
+const LAND = '#2b2f37';
+const LINE = '#4a505b';
 
 export function wrap(ctx, text, width) {
   const lines = [''];
@@ -81,9 +81,9 @@ function drawMap(w, h, cy, { country, state, usa }) {
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
   };
-  draw(geoGraticule10(), null, '#c4d6e0', 1.5);
+  draw(geoGraticule10(), null, '#21242b', 1.5);
   for (const c of countries) if (c !== country) draw(c, LAND, LINE, 1.5);
-  if (usa) for (const s of states) draw(s, state ? LAND : HOT, state ? LINE : '#f0a184', 1.5);
+  if (usa) for (const s of states) draw(s, state ? LAND : HOT, state ? LINE : '#b8930a', 1.5);
   if (country) {
     if (state || !usa) draw(country, HOT, HOT, 3);
     if (geoArea(country) < 0.0004) {
@@ -98,10 +98,10 @@ function drawMap(w, h, cy, { country, state, usa }) {
   return canvas;
 }
 
-// Fades the lower part of a photo to navy so white text stays readable on any picture.
+// Darkens the lower part of a photo just enough for white text, and leaves the rest of the picture alone.
 export function fade(ctx, w, top, bottom) {
   const g = ctx.createLinearGradient(0, top, 0, bottom);
-  [[0, 0], [0.3, 0.45], [0.55, 0.82], [1, 0.97]].forEach(([at, a]) => g.addColorStop(at, `rgba(11,37,69,${a})`));
+  [[0, 0], [0.35, 0.38], [0.65, 0.72], [1, 0.88]].forEach(([at, a]) => g.addColorStop(at, `rgba(8,9,12,${a})`));
   ctx.fillStyle = g;
   ctx.fillRect(0, top, w, bottom - top);
 }
@@ -111,8 +111,27 @@ export function chip(ctx, text, x, y, size) {
   const w = ctx.measureText(text).width + size;
   ctx.fillStyle = HOT;
   ctx.fillRect(x, y, w, size * 1.5);
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = INK;
   ctx.fillText(text, x + size / 2, y + size * 1.1);
+}
+
+// The Page's name as a small mark: the number in a yellow box, the rest in white beside it.
+export function mark(ctx, brand, x, y, size) {
+  const [first, ...rest] = brand.split(' ');
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `${size}px ${HEAD}`;
+  const box = ctx.measureText(first).width + size * 0.5;
+  ctx.fillStyle = HOT;
+  ctx.fillRect(x, y, box, size * 1.3);
+  ctx.fillStyle = INK;
+  ctx.fillText(first, x + size * 0.25, y + size);
+  ctx.fillStyle = '#fff';
+  ctx.shadowColor = 'rgba(0,0,0,0.6)';
+  ctx.shadowBlur = size * 0.35;
+  ctx.fillText(rest.join(' '), x + box + size * 0.28, y + size);
+  ctx.restore();
 }
 
 // The layout big news Pages use: one photo edge to edge, a dark fade, and the headline on top of it.
@@ -120,36 +139,19 @@ async function photoCard(canvas, ctx, { headline, story, brand, page, photo, cou
   const img = await loadImage(photo.bytes);
   const k = Math.max(W / img.width, H / img.height) * (photo.zoom ?? 1);
   ctx.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
-  const head = fit(ctx, headline, W - M * 2, 4, 96);
+  const head = fit(ctx, headline, W - M * 2 - 34, 4, 92);
   const top = H - 112 - head.size * 1.04 * head.lines.length;
-  fade(ctx, W, top - 330, H);
-  if (state) {
-    const r = 118;
-    const [x, y] = [W - M - r, 56 + r];
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x, y, r - 7, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(drawMap(r * 2, r * 2, r, { country, state, usa }), x - r, y - r);
-    ctx.restore();
-  }
-
+  fade(ctx, W, top - 260, H);
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `44px ${HEAD}`;
-  ctx.fillStyle = INK;
-  ctx.fillRect(0, 56, ctx.measureText(brand).width + M + 32, 76);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(brand, M, 109);
+  mark(ctx, brand, M, 60, 46);
 
   const label = story.label ? story.label : home && !state ? TOPIC_LABELS[story.topic] ?? displayName(home) : country ? displayName(country) : LABELS[story.lead.group] ?? 'World';
   chip(ctx, label, M, top - 74, 34);
+  ctx.fillStyle = HOT;
+  ctx.fillRect(M, top + 6, 10, head.size * 1.04 * head.lines.length - 6);
   ctx.font = `${head.size}px ${HEAD}`;
   ctx.fillStyle = '#fff';
-  head.lines.forEach((line, i) => ctx.fillText(line, M, top + head.size * 1.04 * (i + 0.86)));
+  head.lines.forEach((line, i) => ctx.fillText(line, M + 34, top + head.size * 1.04 * (i + 0.86)));
 
   ctx.font = `28px ${BODY}`;
   const date = new Date(story.lead.time).toLocaleDateString(usa ? 'en-US' : 'en-GB', { month: 'short', day: 'numeric', timeZone: page.timezone ?? 'UTC' });
@@ -157,7 +159,7 @@ async function photoCard(canvas, ctx, { headline, story, brand, page, photo, cou
   ctx.fillText(source, M, H - 48);
   const left = M + ctx.measureText(source).width + 40;
   ctx.font = `20px ${BODY}`;
-  ctx.fillStyle = '#b9cad8';
+  ctx.fillStyle = '#c9ccd2';
   let credit = `${photo.label ?? 'File photo'}: ${photo.credit}`;
   while (ctx.measureText(credit).width > W - 40 - left) credit = `${credit.slice(0, -2).trimEnd()}…`;
   ctx.textAlign = 'right';
@@ -187,18 +189,18 @@ export async function renderCard({ headline, story, brand, page = {}, photo = nu
   ctx.fillRect(0, panelTop, W, H - panelTop);
   ctx.textBaseline = 'alphabetic';
 
-  // Page name, top left on the map.
-  let size = 44;
-  do { ctx.font = `${size}px ${HEAD}`; size -= 2; } while (ctx.measureText(brand).width > W - M * 2 - 56 && size > 22);
-  ctx.fillStyle = INK;
-  ctx.fillRect(0, 56, ctx.measureText(brand).width + M + 32, 76);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(brand, M, 109);
+  const g = ctx.createLinearGradient(0, 0, 0, 260);
+  g.addColorStop(0, 'rgba(12,13,16,0.95)');
+  g.addColorStop(0.5, 'rgba(12,13,16,0.85)');
+  g.addColorStop(1, 'rgba(12,13,16,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 260);
+  mark(ctx, brand, M, 60, 46);
 
   const label = TOPIC_LABELS[story.topic] ?? LABELS[story.lead.group] ?? 'World';
   const place = home && !state ? TOPIC_LABELS[story.topic] ?? displayName(home) : country ? displayName(country) : label;
   ctx.font = `34px ${BODY}`;
-  ctx.fillStyle = '#ffb199';
+  ctx.fillStyle = HOT;
   ctx.fillText(place, M, panelTop + 82);
 
   ctx.font = `${head.size}px ${HEAD}`;
@@ -206,7 +208,7 @@ export async function renderCard({ headline, story, brand, page = {}, photo = nu
   head.lines.forEach((line, i) => ctx.fillText(line, M, panelTop + 112 + lead * (i + 0.82)));
 
   ctx.font = `30px ${BODY}`;
-  ctx.fillStyle = '#b9cad8';
+  ctx.fillStyle = '#c9ccd2';
   const date = new Date(story.lead.time).toLocaleDateString(usa ? 'en-US' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: page.timezone ?? 'UTC' });
   ctx.fillText(`Source: ${story.lead.outlet}`, M, H - 62);
   ctx.textAlign = 'right';

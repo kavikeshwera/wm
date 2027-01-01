@@ -1,4 +1,6 @@
-import { isDated, rightTime, wrongYear } from '../src/photos.mjs';
+import { sentencesOf, timeWords } from '../src/reel.mjs';
+import { minutesSinceLast, reelIsNext, usedStories } from '../src/slots.mjs';
+import { isDated, oldDisaster, rightTime, wrongYear } from '../src/photos.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanText, parseFeed } from '../src/feeds.mjs';
@@ -138,4 +140,57 @@ test('photos: an old year never illustrates this year', () => {
   assert.equal(rightTime({ title: 'fireworks', year: 2022, via: 'Wikimedia Commons' }, cities), false);
   assert.equal(rightTime({ title: 'fireworks, night', year: null, via: 'Pixabay' }, cities), true);
   assert.equal(rightTime({ title: 'guitar', year: 2015, via: 'Wikimedia Commons' }, 'Musician dies at 73'), true);
+});
+
+test('slots: 4 Reels, then 1 post, and no story twice', () => {
+  const posts = [{ time: '2027-01-01T00:00:00Z', url: 'https://a.b/0', title: 'x' }];
+  const reels = [];
+  let order = '';
+  for (let h = 1; h <= 20; h++) {
+    const time = new Date(Date.parse('2027-01-01T00:00:00Z') + h * 3_600_000).toISOString();
+    if (reelIsNext(posts, reels, 4)) { reels.push({ time, stories: [{ url: `https://a.b/${h}`, title: 'y' }] }); order += 'R'; } else { posts.push({ time, url: `https://a.b/${h}`, title: 'z' }); order += 'P'; }
+  }
+  assert.equal(order, 'RRRRPRRRRPRRRRPRRRRP');
+  assert.equal(usedStories(posts, reels).length, 21);
+  // A scheduled greeting is an extra: it changes neither the order nor the timing.
+  const greeting = { time: '2027-01-01T20:30:00Z', url: 'request:hello', title: 'hi' };
+  assert.equal(minutesSinceLast([greeting, ...posts], reels, Date.parse('2027-01-01T21:00:00Z')), 60);
+});
+
+test('trending: any category, big stories first, news from abroad only when it is big', () => {
+  const page = { ...PAGE, country: 'United States of America', trending: true, prefer_topics: [], limit_topics: [], min_publishers: 1 };
+  const one = (title, n, extra = {}) => ({ title, url: `https://e.com/${n}`, time: NOW - 3_600_000, outlet: 'E', publisher: 'e.com', group: 'us', viaGoogle: false, feed: page.lead_sources[0], rank: n, description: 'x'.repeat(80), ...extra });
+  const items = [
+    one('Senate approves budget package after marathon session', 1),
+    one('Quarterback Smith leads Chiefs touchdown comeback against Bills', 2),
+    one('France pension strike closes Paris metro stations', 3),
+    one('Japan earthquake triggers tsunami warning along coast', 4),
+    one('Chiefs comeback: quarterback Smith touchdown beats Bills', 0, { feed: 'Google Top Stories', viaGoogle: true, publisher: 'g.com', url: 'https://g.com/1', description: '' }),
+    one('Tsunami warning along Japan coast after earthquake', 5, { feed: 'Google Top Stories', viaGoogle: true, publisher: 'g.com', url: 'https://g.com/2', description: '' }),
+  ];
+  const ranked = rankStories(items, page, { now: NOW });
+  assert.deepEqual(ranked.map((s) => s.lead.url.at(-1)), ['2', '4', '1']);
+  assert.equal(ranked[1].abroad, true);
+});
+
+test('captions: every word is timed, in order, inside its sentence', () => {
+  const chunks = timeWords([{ text: 'Heavy rain floods the stadium area.', start: 0, seconds: 3 }, { text: 'The game moves to Saturday.', start: 3.2, seconds: 2 }]);
+  const words = chunks.flatMap((c) => c.words);
+  assert.equal(words.length, 11);
+  assert.ok(words.every((w, i) => w.to > w.from && (!i || w.from >= words[i - 1].from)));
+  assert.equal(words.find((w) => w.w === 'The').from, 3.2);
+  assert.ok(Math.abs(words.at(-1).to - 5.2) < 1e-6);
+});
+
+test('sentences: abbreviations do not split', () => {
+  assert.deepEqual(sentencesOf('The game moves to Saturday, Jan. 2. U.S. officials agreed with St. Louis. It cost $3.5 million!'),
+    ['The game moves to Saturday, Jan. 2.', 'U.S. officials agreed with St. Louis.', 'It cost $3.5 million!']);
+});
+
+test('photos: an archive disaster never stands in for a new one', () => {
+  const storm = 'Winter storm batters California with rain';
+  assert.equal(oldDisaster({ title: 'File:Guerneville California flooding.jpg', via: 'Wikimedia Commons' }, storm), true);
+  assert.equal(oldDisaster({ title: 'File:Rose Bowl stadium.jpg', via: 'Wikimedia Commons' }, storm), false);
+  assert.equal(oldDisaster({ title: 'File:FDNY fire truck.jpg', via: 'Wikimedia Commons' }, 'Explosion in New York injures 8'), false);
+  assert.equal(oldDisaster({ title: 'File:1906 fire.jpg', via: 'Wikimedia Commons' }, 'Google raises prices'), false);
 });

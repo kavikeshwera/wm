@@ -11,15 +11,13 @@ GitHub starts it twice an hour. When 110 minutes have passed since the last post
 4. Draws an image with a map of the state in the story. It adds a real file photo when a free one fits (public domain, CC0 or CC BY, credited), and never uses publishers' photos.
 5. Posts it with a credit and link to the source.
 
-## Every two hours
+## Every hour
 
-`News Clock` starts one post or Reel every two hours, day and night. It needs a wait timer of 115 minutes on the `news-clock` environment (repository Settings, Environments). Without it, posting falls back to GitHub's own timer, which runs hours apart.
+`News Clock` starts one Reel or post every hour, day and night: 4 Reels, then 1 photo post (`reel.reels_per_post` in `config.json`). It needs a wait timer of 55 minutes on the `news-clock` environment (repository Settings, Environments). The timer sets the pace: 115 means every two hours.
 
-Posts named in `queue` in `config.json` take the next free slots. Each one is a file in `requests/`.
+Most Reels tell one story in about 20 seconds with stock clips, captions and a computer voice. Once an evening, US Eastern time, one Reel rounds up the day in under a minute. All carry Facebook's AI label. If no Reel can be made, a photo post takes the slot.
 
-## Daily Reel
-
-Once a day, between 5 PM and 11 PM US Eastern time, it also makes a vertical video of under a minute with stock clips, captions and a computer voice, and publishes it with Facebook's AI label. Set `reel.enabled` to `false` in `config.json` to stop only the Reels.
+Posts named in `queue` in `config.json` take the next free post slots. Each one is a file in `requests/`.
 
 ## Good to know
 

@@ -5,42 +5,54 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
-import { BODY, chip, fade, HEAD, wrap } from './card.mjs';
+import { BODY, chip, HEAD, HOT, INK, mark, wrap } from './card.mjs';
 import { loadItems } from './feeds.mjs';
 import { findClips, findPhotos } from './photos.mjs';
-import { reelHistory } from './reel-state.mjs';
+import { isDue, reelHistory } from './reel-state.mjs';
 import { rankStories } from './select.mjs';
+import { usedMedia, usedStories } from './slots.mjs';
+import { loadTrends } from './trends.mjs';
 import { TOPIC_LABELS } from './topics.mjs';
-import { writePost } from './write.mjs';
+import { cleanLink, writePost } from './write.mjs';
 
 const [W, H, FPS] = [1080, 1920, 30];
-const [M, PANEL] = [72, 1000];
-const INK = '#0b2545';
-const HOT = '#e4572e';
-const PEACH = '#ffb199';
+const M = 64;
 const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+
+// "Jan. 2", "U.S. officials" and "St. Louis" do not end a sentence.
+const ABBREVIATION = /\b(Jan|Feb|Mar|Apr|Aug|Sept?|Oct|Nov|Dec|Mr|Mrs|Ms|Dr|St|Gov|Sen|Rep|Gen|Lt|Sgt|Jr|Sr|No|vs|Inc|Co|Corp|[A-Z])\.(?=\s)/g;
+export const sentencesOf = (text) => (text.replace(ABBREVIATION, '$1\u0001').match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]*/g) ?? [text])
+  .map((s) => s.replace(/\u0001/g, '.').trim()).filter(Boolean);
 
 // Whole sentences only, up to about 12 seconds of speech.
 export function spokenText(summary, maxWords = 42) {
-  const sentences = summary.match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]+/g) ?? [summary];
-  let out = sentences[0].trim();
+  const sentences = sentencesOf(summary);
+  let out = sentences[0];
   for (const s of sentences.slice(1)) {
     if (`${out} ${s}`.split(/\s+/).length > maxWords) break;
-    out += ` ${s.trim()}`;
+    out += ` ${s}`;
   }
   return out;
 }
 
-export function captionChunks(text, size = 30) {
-  const chunks = [''];
-  for (const word of text.split(/\s+/)) {
-    const last = chunks.at(-1);
-    if (last && (last.length + word.length + 1 > size || /[.!?]$/.test(last))) chunks.push(word);
-    else chunks[chunks.length - 1] = last ? `${last} ${word}` : word;
+// Splits timed sentences into short captions and gives every word its moment, so the spoken word can be highlighted.
+export function timeWords(sentences, size = 22) {
+  const chunks = [];
+  for (const { text, start, seconds } of sentences) {
+    const words = text.split(/\s+/);
+    // Long words take longer; commas and stops add a breath.
+    const weight = (w) => w.length + 2 + (/[,;:]$/.test(w) ? 3 : 0);
+    const total = words.reduce((a, w) => a + weight(w), 0);
+    let at = start;
+    let chunk = null;
+    for (const [i, w] of words.entries()) {
+      const to = at + (weight(w) / total) * seconds;
+      if (!chunk || `${chunk.words.map((x) => x.w).join(' ')} ${w}`.length > size + (i === words.length - 1 && w.length < 7 ? 8 : 0)) chunks.push(chunk = { from: at, words: [] });
+      chunk.words.push({ w, from: at, to });
+      at = to;
+    }
   }
-  const total = chunks.join('').length;
-  let at = 0;
-  return chunks.map((c) => { const from = at / total; at += c.length; return { text: c, from }; });
+  return chunks;
 }
 
 // Stills through the whole clip, so a year on a sign is noticed even if it is only on screen for a moment.
@@ -91,12 +103,73 @@ function photo(ctx, img, height, zoomed) {
   ctx.drawImage(img, (W - img.width * k) / 2, (height - img.height * k) * 0.42, img.width * k, img.height * k);
 }
 
-function brandTab(ctx, brand) {
-  ctx.font = `46px ${HEAD}`;
-  ctx.fillStyle = INK;
-  ctx.fillRect(0, 230, ctx.measureText(brand).width + M + 32, 80);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(brand, M, 286);
+function shade(ctx, from, to, strength) {
+  const g = ctx.createLinearGradient(0, from, 0, to);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, `rgba(0,0,0,${strength})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, Math.min(from, to), W, Math.abs(to - from));
+}
+
+// The headline stands on the picture beside a yellow bar. It opens the story and then clears the view.
+function headlineCard(ctx, scene, t) {
+  const gone = ease((t - scene.cardFor) / 0.35);
+  if (gone >= 1) return;
+  let size = 112;
+  let lines;
+  do { size -= 4; ctx.font = `${size}px ${HEAD}`; lines = wrap(ctx, scene.headline, 850); } while (lines.length > 4 && size > 64);
+  const step = size * 1.06;
+  const top = 1190 - step * lines.length;
+  ctx.save();
+  ctx.globalAlpha = 1 - gone;
+  const g = ctx.createLinearGradient(0, top - 330, 0, 1480);
+  [[0, 0], [0.3, 0.6], [0.8, 0.6], [1, 0]].forEach(([at, a]) => g.addColorStop(at, `rgba(0,0,0,${a})`));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, top - 330, W, 1480 - top + 330);
+  ctx.translate(0, 40 * gone);
+  const grow = ease(t * 2.5);
+  ctx.fillStyle = HOT;
+  ctx.fillRect(M, top + 8, 12, (step * lines.length - 8) * grow);
+  ctx.save();
+  ctx.globalAlpha *= grow;
+  chip(ctx, scene.label, M, top - 84, 40);
+  ctx.restore();
+  lines.forEach((line, i) => {
+    const shown = ease((t - 0.12 - i * 0.1) * 3);
+    ctx.save();
+    ctx.globalAlpha *= shown;
+    ctx.fillStyle = '#fff';
+    ctx.font = `${size}px ${HEAD}`;
+    ctx.fillText(line, M + 42 + 36 * (1 - shown), top + step * i + size * 0.9);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+// Three or four words at a time; the word being spoken turns yellow.
+function caption(ctx, chunks, t) {
+  const chunk = chunks.findLast((c) => c.from <= t);
+  if (!chunk) return;
+  let size = 76;
+  const gap = () => size * 0.3;
+  let widths;
+  do { size -= 4; ctx.font = `${size}px ${BODY}`; widths = chunk.words.map((x) => ctx.measureText(x.w).width); } while (widths.reduce((a, b) => a + b + gap(), 0) > 880 && size > 44);
+  let x = 520 - (widths.reduce((a, b) => a + b, 0) + gap() * (widths.length - 1)) / 2;
+  const y = 1345;
+  chunk.words.forEach(({ w, from, to }, i) => {
+    const spoken = t >= from && (t < to || i === chunk.words.length - 1);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.75)';
+    ctx.shadowBlur = 16;
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = 8;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(w, x, y);
+    ctx.fillStyle = spoken ? HOT : '#fff';
+    ctx.fillText(w, x, y);
+    ctx.restore();
+    x += widths[i] + gap();
+  });
 }
 
 export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
@@ -106,15 +179,14 @@ export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
   const p = t / scene.seconds;
 
   if (scene.kind === 'end') {
-    ctx.textAlign = 'center';
-    ctx.fillStyle = HOT;
-    ctx.fillRect(W / 2 - 60, 760, 120 * ease(t * 2), 10);
-    ctx.fillStyle = '#fff';
     ctx.font = `150px ${HEAD}`;
-    ctx.fillText(brand, W / 2, 940);
-    ctx.font = `52px ${BODY}`;
-    ctx.fillStyle = PEACH;
-    ctx.fillText('Follow for daily US news in brief', W / 2, 1040);
+    const [first, ...rest] = brand.split(' ');
+    const w = ctx.measureText(first).width + 75 + 42 + ctx.measureText(rest.join(' ')).width;
+    mark(ctx, brand, (W - w) / 2, 780 + 30 * (1 - ease(t * 3)), 150);
+    ctx.textAlign = 'center';
+    ctx.font = `50px ${BODY}`;
+    ctx.fillStyle = '#c9ccd2';
+    ctx.fillText('Follow for daily US news', W / 2, 1085);
     return;
   }
 
@@ -123,12 +195,13 @@ export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
   ctx.beginPath();
   ctx.rect(0, 0, W, height);
   ctx.clip();
-  // Each photo pushes the last one out to the left; a second photo arrives halfway through a story.
-  const half = scene.seconds / 2;
-  const second = scene.img2 && t >= half;
-  const now = second ? scene.img2 : scene.img;
-  const since = second ? t - half : t;
-  const before = second ? scene.img : previous?.img2 ?? previous?.img;
+  // Each picture pushes the last one out to the left; a story's pictures share its time equally.
+  const media = scene.media ?? [{ img: scene.img }];
+  const part = scene.seconds / media.length;
+  const at = Math.min(media.length - 1, Math.floor(t / part));
+  const now = media[at].img;
+  const since = t - at * part;
+  const before = at ? media[at - 1].img : previous?.media.at(-1).img;
   photo(ctx, now, height, 1.02 + 0.09 * (since / scene.seconds));
   const slide = ease(since / 0.45);
   if (before && slide < 1) {
@@ -144,7 +217,7 @@ export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
   ctx.restore();
 
   if (scene.kind === 'open') {
-    ctx.fillStyle = 'rgba(11,37,69,0.55)';
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#fff';
     ctx.font = `176px ${HEAD}`;
@@ -154,63 +227,67 @@ export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
     });
     ctx.globalAlpha = 1;
     ctx.font = `50px ${BODY}`;
-    ctx.fillStyle = PEACH;
     ctx.fillText(scene.date, M, 1270);
-    brandTab(ctx, brand);
+    mark(ctx, brand, M, 236, 46);
     return;
   }
 
-  fade(ctx, W, PANEL - 420, H);
-  brandTab(ctx, brand);
-  // One segment per story, filling as it plays.
-  const gap = 12;
-  const seg = (W - 60 - gap * (count - 1)) / count;
-  for (let i = 0; i < count; i++) {
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    ctx.fillRect(30 + i * (seg + gap), 196, seg, 8);
-    ctx.fillStyle = HOT;
-    ctx.fillRect(30 + i * (seg + gap), 196, seg * (i < index ? 1 : i === index ? p : 0), 8);
+  shade(ctx, 460, 0, 0.5);
+  shade(ctx, 1040, H, 0.62);
+  mark(ctx, brand, M, 236, 46);
+  // One segment per story of a round-up, filling as it plays.
+  if (count > 1) {
+    const gap = 12;
+    const seg = (W - 60 - gap * (count - 1)) / count;
+    for (let i = 0; i < count; i++) {
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.fillRect(30 + i * (seg + gap), 204, seg, 7);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(30 + i * (seg + gap), 204, seg * (i < index ? 1 : i === index ? p : 0), 7);
+    }
   }
 
-  chip(ctx, scene.label, M, PANEL + 10, 40);
-
-  let size = 100;
-  let lines;
-  do { size -= 4; ctx.font = `${size}px ${HEAD}`; lines = wrap(ctx, scene.headline, W - M * 2); } while (lines.length > 3 && size > 60);
+  // Source and picture credit sit small under the name, clear of Facebook's own buttons.
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.8)';
+  ctx.shadowBlur = 10;
   ctx.fillStyle = '#fff';
-  lines.forEach((line, i) => {
-    const a = ease((t - 0.15 - i * 0.08) * 3);
-    ctx.globalAlpha = a;
-    ctx.fillText(line, M, PANEL + 106 + size * (i + 0.88) + 24 * (1 - a));
-  });
-  ctx.globalAlpha = 1;
-
-  // Source and photo credit sit under the headline, clear of Facebook's own buttons.
-  ctx.font = `28px ${BODY}`;
-  ctx.fillStyle = '#fff';
-  ctx.fillText(`Source: ${scene.source}`, M, PANEL + 580);
-  ctx.font = `22px ${BODY}`;
-  ctx.fillStyle = '#b9cad8';
-  let credit = `${(second ? scene.img2 : scene.img).isClip ? 'File video' : 'File photo'}: ${second ? scene.credit2 : scene.credit}`;
+  ctx.font = `27px ${BODY}`;
+  ctx.fillText(`Source: ${scene.source}`, M, 340);
+  ctx.font = `21px ${BODY}`;
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  let credit = `${now.isClip ? 'File video' : 'File photo'}: ${media[at].credit}`;
   while (ctx.measureText(credit).width > W - M * 2) credit = `${credit.slice(0, -2).trimEnd()}…`;
-  ctx.fillText(credit, M, PANEL + 618);
+  ctx.fillText(credit, M, 372);
+  ctx.restore();
 
-  const spoken = Math.min(1, Math.max(0, (t - scene.lead) / scene.speech));
-  const chunk = scene.chunks.findLast((c) => c.from <= spoken);
-  if (chunk) {
-    ctx.font = `54px ${BODY}`;
-    const w = Math.min(ctx.measureText(chunk.text).width + 40, W - M * 2 + 40);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(M - 20, PANEL + 430, w, 84);
-    ctx.fillStyle = INK;
-    ctx.fillText(chunk.text, M, PANEL + 490);
-  }
+  headlineCard(ctx, scene, t);
+  caption(ctx, scene.chunks, t - scene.lead);
 }
 
 const say = (text, file) => {
   execFileSync('python3', ['-m', 'piper', '-m', process.env.PIPER_VOICE, '--data-dir', process.env.PIPER_DIR, '-f', file], { input: text });
   return Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }));
 };
+
+// Sentence by sentence, so captions and voice meet again at every full stop.
+function sayTimed(text, file) {
+  const parts = sentencesOf(text);
+  const pause = 0.14;
+  const args = ['-y', '-v', 'error'];
+  let start = 0;
+  const sentences = parts.map((s, i) => {
+    const wav = `${file}.${i}.wav`;
+    const seconds = say(s, wav);
+    args.push('-i', wav);
+    const timed = { text: s, start, seconds };
+    start += seconds + pause;
+    return timed;
+  });
+  const padded = parts.map((_, i) => `[${i}:a]apad=pad_dur=${pause}[p${i}]`).join(';');
+  execFileSync('ffmpeg', [...args, '-filter_complex', `${padded};${parts.map((_, i) => `[p${i}]`).join('')}concat=n=${parts.length}:v=0:a=1[a]`, '-map', '[a]', file]);
+  return { speech: start, chunks: timeWords(sentences) };
+}
 
 async function load(media, file) {
   if (!media.video) return loadImage(media.bytes);
@@ -227,43 +304,77 @@ async function main() {
   const page = config.pages.find((p) => p.id === 'news');
   const gemini = { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log: note };
 
-  const past = process.env.STATE_DIR ? (await reelHistory()).flatMap((r) => r.stories.map((x) => ({ ...x, time: r.time }))) : [];
-  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page, { history: past }).filter((s) => s.topic !== 'crime');
+  const reels = process.env.STATE_DIR ? await reelHistory() : [];
+  const posts = process.env.POSTS_FILE ? await reelHistory(process.env.POSTS_FILE) : [];
+  // Once an evening: a round-up of the day's biggest stories. It may repeat stories told alone earlier, but no earlier round-up.
+  const roundups = reels.filter((r) => r.stories.length >= 3);
+  const kind = process.env.REEL_KIND || 'auto';
+  let roundup = kind === 'roundup' || (kind === 'auto' && isDue(roundups, { timezone: page.timezone, hours: page.reel.roundup_hours }));
+  note(roundup ? 'Making a round-up.' : 'Making a single-story Reel.');
+  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page, {
+    history: roundup ? usedStories([], roundups) : usedStories(posts, reels), trends: await loadTrends(page.trends_url, note),
+  }).filter((s) => s.topic !== 'crime'); // Killings and assaults are told as photo posts, not with a cheerful voice and stock clips.
+  note(`Eligible stories: ${stories.length}. Biggest: ${stories.slice(0, 8).map((s) => `${s.lead.title}${s.trend ? ` (trending: ${s.trend})` : ''}${s.topRank == null ? '' : ` (top ${s.topRank + 1})`}`).join(' | ')}`);
   // Different topics first, everyday ones before politics and conflict, then second stories to fill up.
   const seen = new Set();
   const first = stories.filter((s) => !seen.has(s.topic) && seen.add(s.topic));
   const limited = (s) => page.limit_topics.includes(s.topic);
   const mixed = [...first.filter((s) => !limited(s)), ...first.filter(limited), ...stories.filter((s) => !first.includes(s) && !limited(s) && s.topic !== 'weather')];
   const scenes = [];
-  const used = new Set();
-  for (const story of mixed) {
-    if (scenes.length === 4) break;
-    const post = await writePost(story, page, gemini);
+  const used = usedMedia(posts, reels);
+  // A single story should show its actual subject. The first good one with general pictures is kept in case none does.
+  let spare = null;
+  const queue = (roundup ? mixed : stories).slice(0, roundup ? 10 : 5).map((story) => ({ story }));
+  while (queue.length || spare) {
+    if (scenes.length === (roundup ? 4 : 1)) break;
+    const next = queue.shift() ?? spare;
+    if (next === spare) spare = null;
+    const { story } = next;
+    const post = next.post ?? await writePost(story, page, gemini);
     if (!post?.ai) continue;
-    const options = { ...gemini, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used };
-    const media = await findClips(post.photoSearches, post.headline, { ...options, count: 2, frames: clipFrames });
-    if (media.length < 2) media.push(...await findPhotos(post.photoSearches, post.headline, { ...options, count: 2 - media.length }));
-    const [pic, pic2] = media;
-    if (!pic) continue;
-    media.forEach((x) => used.add(x.page));
-    const text = spokenText(post.summary);
+    const want = roundup ? 2 : 3;
+    const options = { ...gemini, country: story.abroad ? null : page.country, real: post.realSearches, pixabay: process.env.PIXABAY_API_KEY, used };
+    const found = next.found ?? await findClips(post.photoSearches, post.headline, { ...options, count: want, frames: clipFrames });
+    // The person the story is about comes first; stock photos only fill what is missing.
+    if (!next.found && post.people.length) {
+      const photos = await findPhotos(post.photoSearches, post.headline, { ...options, people: post.people, count: found.length ? 1 : want });
+      const [face] = photos;
+      if (face?.person) found.unshift(...photos); else if (!found.length) found.push(...photos);
+      found.splice(want);
+    }
+    if (!found.length) found.push(...await findPhotos(post.photoSearches, post.headline, { ...options, count: want }));
+    if (!found.length) continue;
+    if (!next.found && found.length < want) {
+      const taken = new Set([...used, ...found.map((m) => m.page)]);
+      found.push(...await findPhotos(post.photoSearches, post.headline, { ...options, used: taken, count: want - found.length }));
+    }
+    // One still for a whole Reel is dull: a single story needs moving pictures or at least two photos.
+    const rich = found.length > 1 || found[0].video;
+    if (!roundup && !next.found && !(rich && found.some((m) => m.real))) { if (!spare || (rich && !spare.rich)) spare = { story, post, found, rich }; continue; }
+    const text = spokenText(post.summary, roundup ? 42 : 75);
     const wav = `${out}/s${scenes.length}.wav`;
-    const speech = say(text, wav);
+    const { speech, chunks } = sayTimed(text, wav);
     // Keep the promise on the first screen: stop before the Reel passes a minute.
     if (scenes.length >= 3 && scenes.reduce((t, x) => t + x.seconds, 7) + speech > 58) break;
+    const media = [];
+    for (const [i, m] of found.entries()) { used.add(m.page); media.push({ img: await load(m, `${out}/s${scenes.length}${i}.mp4`), credit: m.credit, page: m.page }); }
     scenes.push({
-      kind: 'story', wav, speech, lead: 0.35, seconds: speech + 0.75, img: await load(pic, `${out}/s${scenes.length}a.mp4`), credit: pic.credit,
-      img2: pic2 && await load(pic2, `${out}/s${scenes.length}b.mp4`), credit2: pic2?.credit, photos: [pic, pic2].filter(Boolean).map((x) => `${x.credit} ${x.page}`),
-      headline: post.headline, label: TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, title: story.lead.title, topic: story.topic, text, chunks: captionChunks(text),
+      kind: 'story', wav, speech, lead: 0.35, seconds: speech + 0.75, media, post,
+      headline: post.headline, label: story.abroad ? 'World' : TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, title: story.lead.title, topic: story.topic, text, chunks, cardFor: roundup ? 3.2 : 4.5,
     });
-    note(`Story ${scenes.length}: ${post.headline} | ${text}`);
+    note(`Story ${scenes.length}: ${post.headline} | ${text} | pictures: ${found.map((m) => `${m.real ? 'exact' : 'general'} ${m.page}`).join(', ')}`);
   }
-  if (scenes.length < 3) throw new Error('Not enough stories with photos for a Reel today.');
+  if (!scenes.length) throw new Error('No story with pictures for a Reel right now.');
+  if (roundup && scenes.length < 3) {
+    roundup = false;
+    scenes.splice(1).forEach((s) => s.media.forEach((m) => m.img.close?.()));
+  }
 
   const date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: page.timezone });
   const extra = (kind, text) => { const wav = `${out}/${kind}.wav`; const speech = say(text, wav); return { kind, wav, speech, lead: 0.2, seconds: speech + 0.5 }; };
+  // A single story starts at once: the first second decides whether people keep watching.
   const all = [
-    { ...extra('open', "Here's your U.S. news in under a minute."), img: scenes[0].img, date },
+    ...(roundup ? [{ ...extra('open', "Here's your U.S. news in under a minute."), img: scenes[0].media[0].img, date }] : []),
     ...scenes,
     { ...extra('end', 'Follow 50 State Wire for daily U.S. news.') },
   ];
@@ -280,22 +391,28 @@ async function main() {
   const ctx = canvas.getContext('2d');
   for (const [n, s] of all.entries()) {
     const before = all[n - 1];
-    const context = { brand: page.brand, index: n - 1, count: scenes.length, previous: before?.kind === 'story' && s.kind === 'story' ? before : null };
+    const context = { brand: page.brand, index: scenes.indexOf(s), count: scenes.length, previous: before?.kind === 'story' && s.kind === 'story' ? before : null };
     for (let f = 0; f < s.frames; f++) {
-      const playing = s.img2 && f / FPS >= s.seconds / 2 ? s.img2 : s.img;
+      const playing = s.media ? s.media[Math.min(s.media.length - 1, Math.floor(f / FPS / (s.seconds / s.media.length)))].img : s.img;
       await playing?.advance?.();
       drawScene(ctx, s, f / FPS, context);
       if (!ff.stdin.write(Buffer.from(canvas.data()))) await once(ff.stdin, 'drain');
     }
   }
-  scenes.forEach((s) => { s.img.close?.(); s.img2?.close?.(); });
+  scenes.forEach((s) => s.media.forEach((m) => m.img.close?.()));
   ff.stdin.end();
   const [code] = await once(ff, 'close');
   if (code) throw new Error(`ffmpeg failed (${code})`);
   execFileSync('mv', [`${out}/tmp.mp4`, `${out}/reel.mp4`]);
-  const caption = `US news in under a minute, ${date}.\n\n${scenes.map((s, i) => `${i + 1}. ${s.headline}\n${s.source}: ${s.url}`).join('\n\n')}\n\nPictures: ${scenes.flatMap((s) => s.photos).join('; ')}\n\nScript written with AI from the reports above. Computer voice.\n\n#USNews`;
+  const pictures = `Pictures: ${scenes.flatMap((s) => s.media).map((m) => `${m.credit} ${m.page}`).join('; ')}`;
+  const made = 'Script written with AI from the reports above. Computer voice.';
+  const [one] = scenes;
+  const caption = roundup
+    ? `US news in under a minute, ${date}.\n\n${scenes.map((s, i) => `${i + 1}. ${s.headline}\n${s.source}: ${s.url}`).join('\n\n')}\n\n${pictures}\n\n${made}\n\n#USNews`
+    : `${one.headline}\n\n${one.post.summary}\n\nSource: ${one.source}\n${cleanLink(one.url)}\n\n${pictures}\n\n${made}\n\n${[...new Set([...one.post.hashtags, 'USNews'])].map((t) => `#${t}`).join(' ')}`;
   await writeFile(`${out}/caption.txt`, `${caption}\n`);
-  await writeFile(`${out}/stories.json`, JSON.stringify(scenes.map(({ url, title, topic }) => ({ url, title, topic }))));
+  await writeFile(`${out}/stories.json`, JSON.stringify(scenes.map(({ url, title, topic, headline }) => ({ url: cleanLink(url), title, topic, headline }))));
+  await writeFile(`${out}/media.json`, JSON.stringify(scenes.flatMap((s) => s.media.map((m) => m.page))));
   await writeFile(`${out}/script.txt`, `${all.map((s) => s.text ?? s.kind).join('\n\n')}\n`);
   note(`Reel: ${(all.reduce((a, s) => a + s.seconds, 0)).toFixed(1)} seconds`);
   await writeFile(`${out}/log.txt`, `${log.join('\n')}\n`);

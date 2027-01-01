@@ -24,7 +24,7 @@ export function sameStory(a, b) {
 
 // Formats that make poor or misleading standalone posts.
 const NOT_NEWS = /\b(opinion|editorial|analysis|explainer|explained|podcast|quiz|crossword|horoscope|recipe|review|obituary|newsletter|sponsored|in pictures|in photos|photos of|as it happened|live updates?|briefing|letters?|what we know|what to know|things to know|key takeaways|how to|week in|predictions?)\b|^(live|video|watch|listen|gallery|podcast)\b|\?$/i;
-const NOT_NEWS_URL = /\/(opinion|commentisfree|live|av|videos?|podcasts?|audio|sport|sports|football|lifeandstyle|recipes|gallery|picture|quiz|newsletters?)\//i;
+const NOT_NEWS_URL = /\/(opinion|commentisfree|live|av|videos?|podcasts?|audio|lifeandstyle|recipes|gallery|picture|quiz|newsletters?)\//i;
 
 export const canonicalUrl = (url) => {
   const u = new URL(url);
@@ -50,12 +50,17 @@ export function rankStories(items, page, { now = Date.now(), history = [], trend
   const limitReached = limitedToday >= (page.max_limited_per_day ?? Infinity);
 
   // Each recent post on a topic makes the next one on it less likely, so the Page does not turn into one long storm.
+  // A trending page posts hourly, so there only the last hours count.
   const topicCount = {};
-  for (const h of history) if (h.topic && now - Date.parse(h.time) < 86_400_000) topicCount[h.topic] = (topicCount[h.topic] ?? 0) + 1;
+  const topicWindow = page.trending ? 5 * 3_600_000 : 86_400_000;
+  for (const h of history) if (h.topic && now - Date.parse(h.time) < topicWindow) topicCount[h.topic] = (topicCount[h.topic] ?? 0) + 1;
 
   // A second angle on a person or event already posted today should wait for something new.
   const todayTitles = history.filter((h) => now - Date.parse(h.time) < 86_400_000).map((h) => tokens(`${h.title} ${h.headline ?? ''}`));
   const followUp = (t) => todayTitles.some((p) => [...t].filter((w) => p.has(w)).length >= 2);
+
+  // Google orders its top stories by how big they are right now.
+  const top = fresh.filter((i) => i.feed === 'Google Top Stories').sort((a, b) => a.rank - b.rank);
 
   const stories = [];
   for (const lead of fresh) {
@@ -65,11 +70,16 @@ export function rankStories(items, page, { now = Date.now(), history = [], trend
 
     const topic = topicOf(lead.title);
     const trend = trendFor(lead.tokens, trends);
-    const wanted = preferred.has(topic) || topic === 'entertainment' || trend;
+    const topRank = page.trending ? top.find((t) => sameStory(t.tokens, lead.tokens))?.rank ?? null : null;
+    const big = trend || topRank !== null;
+    let abroad = false;
+    const wanted = preferred.has(topic) || topic === 'entertainment' || topic === 'sports' || big;
     if (limited.has(topic) && limitReached) continue;
     if (page.country) {
       const place = findCountry(lead.title);
-      if (place && place.properties.name !== page.country) continue;
+      abroad = Boolean(place && place.properties.name !== page.country);
+      // News from abroad only when Americans are following it.
+      if (abroad && !(page.trending && big)) continue;
       // Business and tech feeds are international, so without a place they must at least be a topic we want.
       if (!place && lead.group !== 'us' && !wanted) continue;
     }
@@ -81,8 +91,8 @@ export function rankStories(items, page, { now = Date.now(), history = [], trend
         if (!kept || (kept !== lead && other.description.length > kept.description.length)) byPublisher.set(other.publisher, other);
       }
     }
-    // Everyday topics may run on one trusted outlet; anything else needs independent confirmation.
-    const needed = preferred.has(topic) ? page.min_publishers_preferred ?? page.min_publishers : page.min_publishers;
+    // Sensitive topics need a second, independent outlet; others may run on one trusted one.
+    const needed = page.confirm_topics?.includes(topic) ? 2 : preferred.has(topic) ? page.min_publishers_preferred ?? page.min_publishers : page.min_publishers;
     if (byPublisher.size < needed) continue;
 
     const threat = classifyByKeyword(lead.title);
@@ -91,11 +101,13 @@ export function rankStories(items, page, { now = Date.now(), history = [], trend
       lead,
       topic,
       trend,
+      topRank,
+      abroad,
       others: [...byPublisher.values()].slice(1, 6),
       publishers: byPublisher.size,
       score: byPublisher.size * 5 + WEIGHT[threat.level] - ageHours * 0.6 
         + (preferred.has(topic) ? 8 : 0) - (limited.has(topic) ? 12 : 0)
-        + (trend ? 10 : 0) - (followUp(lead.tokens) ? 12 : 0)
+        + (trend ? (page.trending ? 30 : 10) : 0) + (topRank === null ? 0 : Math.max(5, 30 - topRank)) - (followUp(lead.tokens) ? 12 : 0)
         - (topicCount[topic] ?? 0) * 4
         - ((topic ? topic === history.at(-1)?.topic : lead.group === lastGroup) ? 3 : 0),
     });

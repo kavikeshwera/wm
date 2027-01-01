@@ -39,13 +39,17 @@
         "NPR National",
         "CBS Entertainment",
         "ABC Entertainment",
-        "Variety"
+        "Variety",
+        "CBS Sports",
+        "CBS World",
+        "NPR World",
+        "CBS Politics"
       ],
-      "min_publishers": 2,
+      "min_publishers": 1,
       "max_age_hours": 24,
       "same_story_hours": 48,
-      "max_posts_per_day": 12,
-      "min_minutes_between_posts": 105,
+      "max_posts_per_day": 24,
+      "min_minutes_between_posts": 40,
       "ai_label": "Summary written with AI from the reports listed above.",
       "country": "United States of America",
       "timezone": "America/New_York",
@@ -137,38 +141,57 @@
         {
           "name": "Variety",
           "url": "https://variety.com/feed/"
+        },
+        {
+          "name": "Google Sports",
+          "url": "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "Google World",
+          "url": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en"
+        },
+        {
+          "name": "CBS Sports",
+          "url": "https://www.cbssports.com/rss/headlines/"
+        },
+        {
+          "name": "CBS World",
+          "url": "https://www.cbsnews.com/latest/rss/world"
+        },
+        {
+          "name": "NPR World",
+          "url": "https://feeds.npr.org/1004/rss.xml"
+        },
+        {
+          "name": "CBS Politics",
+          "url": "https://www.cbsnews.com/latest/rss/politics"
         }
       ],
-      "prefer_topics": [
-        "money",
-        "weather",
-        "recall",
-        "health",
-        "technology"
-      ],
-      "limit_topics": [
-        "politics",
-        "crime",
-        "conflict"
-      ],
-      "max_limited_per_day": 2,
+      "prefer_topics": [],
+      "limit_topics": [],
       "default_hashtags": [
         "USNews"
       ],
-      "min_publishers_preferred": 1,
       "post_hours": [
         0,
         24
       ],
       "reel": {
         "enabled": true,
-        "post_hours": [
+        "reels_per_post": 4,
+        "roundup_hours": [
           17,
           23
         ]
       },
       "queue": [],
-      "trends_url": "https://trends.google.com/trending/rss?geo=US"
+      "trends_url": "https://trends.google.com/trending/rss?geo=US",
+      "trending": true,
+      "confirm_topics": [
+        "crime",
+        "conflict",
+        "politics"
+      ]
     }
   ]
 }
