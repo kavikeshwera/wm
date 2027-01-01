@@ -1,3 +1,4 @@
+import { timeWords } from '../src/reel.mjs';
 import { minutesSinceLast, reelIsNext, usedStories } from '../src/slots.mjs';
 import { isDated, rightTime, wrongYear } from '../src/photos.mjs';
 import assert from 'node:assert/strict';
@@ -170,4 +171,13 @@ test('trending: any category, big stories first, news from abroad only when it i
   const ranked = rankStories(items, page, { now: NOW });
   assert.deepEqual(ranked.map((s) => s.lead.url.at(-1)), ['2', '4', '1']);
   assert.equal(ranked[1].abroad, true);
+});
+
+test('captions: every word is timed, in order, inside its sentence', () => {
+  const chunks = timeWords([{ text: 'Heavy rain floods the stadium area.', start: 0, seconds: 3 }, { text: 'The game moves to Saturday.', start: 3.2, seconds: 2 }]);
+  const words = chunks.flatMap((c) => c.words);
+  assert.equal(words.length, 11);
+  assert.ok(words.every((w, i) => w.to > w.from && (!i || w.from >= words[i - 1].from)));
+  assert.equal(words.find((w) => w.w === 'The').from, 3.2);
+  assert.ok(Math.abs(words.at(-1).to - 5.2) < 1e-6);
 });

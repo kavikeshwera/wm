@@ -91,8 +91,8 @@ export function rankStories(items, page, { now = Date.now(), history = [], trend
         if (!kept || (kept !== lead && other.description.length > kept.description.length)) byPublisher.set(other.publisher, other);
       }
     }
-    // Everyday topics may run on one trusted outlet; anything else needs independent confirmation.
-    const needed = preferred.has(topic) ? page.min_publishers_preferred ?? page.min_publishers : page.min_publishers;
+    // Sensitive topics need a second, independent outlet; others may run on one trusted one.
+    const needed = page.confirm_topics?.includes(topic) ? 2 : preferred.has(topic) ? page.min_publishers_preferred ?? page.min_publishers : page.min_publishers;
     if (byPublisher.size < needed) continue;
 
     const threat = classifyByKeyword(lead.title);

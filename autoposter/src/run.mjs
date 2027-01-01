@@ -135,17 +135,21 @@ async function runPage(page, creds, asked) {
   log(`Eligible stories: ${stories.length}`);
   stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}${s.trend ? ` TRENDING ${s.trend}` : ''}${s.topRank == null ? '' : ` TOP ${s.topRank + 1}`}] ${s.lead.title} (${s.lead.outlet})`));
 
-  for (const story of stories.slice(0, 5)) {
+  // The biggest story with a real picture wins; stock is only the fallback.
+  let fallback = null;
+  for (const story of stories.slice(0, 6)) {
     if (onPage.some((m) => m.includes(cleanLink(story.lead.url)))) continue;
     const post = await writePost(story, page, { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log });
     if (!post) { log(`Skipped: ${story.lead.title}`); continue; }
 
     const [photo] = await findPhotos(post.photoSearches, post.headline, {
-      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: story.abroad ? null : page.country, people: post.people, pixabay: process.env.PIXABAY_API_KEY, used: usedMedia(history, reels), log,
+      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: story.abroad ? null : page.country, people: post.people, real: post.realSearches,
+      pixabay: process.env.PIXABAY_API_KEY, used: usedMedia(history, reels), log,
     });
-    await publish(story, post, photo);
-    return;
+    if (photo?.real) return publish(story, post, photo);
+    if (!fallback || (photo && !fallback.photo)) fallback = { story, post, photo };
   }
+  if (fallback) return publish(fallback.story, fallback.post, fallback.photo);
   log('No suitable new story this time.');
 }
 

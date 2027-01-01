@@ -140,10 +140,11 @@ export async function showsWrongYear(images, headline, gemini) {
 const PICK = { type: 'OBJECT', properties: { picks: { type: 'ARRAY', items: { type: 'INTEGER' } }, reason: { type: 'STRING' } }, required: ['picks', 'reason'] };
 
 async function choose(candidates, headline, { key, models, country, kind = 'photo', person }) {
-  const parts = [{ text: `${kind === 'video' ? 'These are still frames of video clips. Prefer real footage of the subject (titles starting with File:) over generic stock when it fits equally well. ' : ''}Choose file ${kind}s for this news headline: ${JSON.stringify(headline)}
+  const parts = [{ text: `${kind === 'video' ? 'These are still frames of video clips. ' : ''}Choose file ${kind}s for this news headline: ${JSON.stringify(headline)}
 Reply with the numbers of up to 3 good photos in picks, best first, or an empty list if none is good. Good means: clearly about the subject, sharp, modern, attractive on a phone.
 ${person ? `The photo must be a clear, respectful picture of ${person}, and the title given with it must say so. Reject group photos where it is unclear who is who, old or unflattering pictures, and photos with other people in focus. Reject any photo that` : 'Reject any photo that has a recognizable person as its subject,'} shows injury, death or a weapon pointed at people, has a watermark or large text,
 is a map, chart, logo, scan, screenshot, illustration or computer-generated picture, shows a different kind of ship, aircraft, vehicle or building than the one in the story, or could make readers believe something false about the story.
+Every picture is labelled as a file photo, so a real picture of the same place, stadium, building, agency, company or product is good even when it does not show the event itself or its weather. Prefer such real, specific pictures (titles starting with File:) over generic stock.
 Today is ${new Date().toISOString().slice(0, 10)}. Reject any photo that shows a year other than ${yearNow()}, or that is clearly from an earlier edition of a yearly event.${country ? `
 The story is about ${country}. Read every sign, board, flag, plate and photo title: reject any photo that shows or names a place, airline route or language from another country. Also reject signs whose wording or design is not used there (for example "Arrivals hall" or "Baggage hall" in an American airport). If unsure, reject it.` : ''}` }];
   candidates.forEach((c, i) => parts.push({ text: `Photo ${i + 1}: ${c.title}` }, { inlineData: { mimeType: c.type, data: c.bytes.toString('base64') } }));
@@ -179,14 +180,14 @@ async function findPerson(name, headline, { key, models, used, log }) {
     const problem = await showsWrongYear([bytes], headline, { key, models });
     if (problem) { log(`Photo rejected, ${problem}: ${c.page}`); continue; }
     log(`Photo of ${name}: ${c.title} (${c.licence}) of ${shortlist.length}`);
-    return { bytes, credit: creditOf(c), page: c.page, person: true };
+    return { bytes, credit: creditOf(c), page: c.page, person: true, real: true };
   }
   log(`No fitting photo of ${name}: ${reason}`);
   return null;
 }
 
 // Returns up to `count` of { bytes, credit, page }. A photo is a bonus: any failure means the map image is used instead.
-export async function findPhotos(queries, headline, { key, models, country, people = [], pixabay: pixabayKey, count = 1, used = new Set(), log = console.log }) {
+export async function findPhotos(queries, headline, { key, models, country, people = [], real = [], pixabay: pixabayKey, count = 1, used = new Set(), log = console.log }) {
   if (!key || !queries?.length) return [];
   const photos = [];
   for (const name of people.slice(0, 2)) {
@@ -196,6 +197,11 @@ export async function findPhotos(queries, headline, { key, models, country, peop
   if (photos.length >= count) return photos;
   try {
     const pool = new Map();
+    for (const q of real.slice(0, 3)) {
+      for (const licence of ['unrestricted', 'attribution']) {
+        try { (await commons(q, licence)).filter((p) => !p.person && usable(p, used) && rightTime(p, headline)).slice(0, 2).forEach((p) => pool.set(p.page, p)); } catch (err) { log(`Photo search problem: ${err.message}`); }
+      }
+    }
     for (const [n, q] of queries.slice(0, 3).entries()) {
       if (n) await pause(1500);
       const results = await Promise.allSettled([pixabay(q, pixabayKey), commons(q, 'unrestricted'), commons(q, 'attribution'), openverse(q)]);
@@ -204,7 +210,7 @@ export async function findPhotos(queries, headline, { key, models, country, peop
       for (const r of results) if (r.status === 'fulfilled') r.value.filter((p) => !p.person && usable(p, used) && rightTime(p, headline)).slice(0, 3).forEach((p) => pool.set(p.page, p));
     }
     const shortlist = [];
-    for (const p of [...pool.values()].slice(0, 12)) {
+    for (const p of [...pool.values()].slice(0, 14)) {
       try {
         const res = await get(p.small ?? p.image);
         shortlist.push({ ...p, type: res.headers.get('content-type')?.split(';')[0] ?? 'image/jpeg', bytes: Buffer.from(await res.arrayBuffer()) });
@@ -220,7 +226,7 @@ export async function findPhotos(queries, headline, { key, models, country, peop
         const bytes = Buffer.from(await (await get(c.image)).arrayBuffer());
         const problem = await showsWrongYear([bytes], headline, { key, models });
         if (problem) { log(`Photo rejected, ${problem}: ${c.page}`); continue; }
-        photos.push({ bytes, credit: creditOf(c), page: c.page });
+        photos.push({ bytes, credit: creditOf(c), page: c.page, real: c.via !== 'Pixabay' });
       } catch (err) { log(`Photo did not load: ${err.message}`); }
     }
     return photos;
@@ -231,7 +237,7 @@ export async function findPhotos(queries, headline, { key, models, country, peop
 }
 
 // Moving pictures for Reels: real footage from Wikimedia Commons first, then Pixabay. Returns { bytes, credit, page } like findPhotos.
-export async function findClips(queries, headline, { key, models, country, pixabay: pixabayKey, count = 2, used = new Set(), frames, log = console.log }) {
+export async function findClips(queries, headline, { key, models, country, real: named = [], pixabay: pixabayKey, count = 2, used = new Set(), frames, log = console.log }) {
   if (!key || !pixabayKey || !queries?.length) return [];
   try {
     const pool = new Map();
@@ -248,7 +254,7 @@ export async function findClips(queries, headline, { key, models, country, pixab
       });
     }
     const real = new Map();
-    for (const q of queries.slice(0, 3)) {
+    for (const q of [...named.slice(0, 3), ...queries.slice(0, 2)]) {
       for (const licence of ['unrestricted', 'attribution']) {
         try {
           (await commonsVideo(q, licence)).filter((c) => !used.has(c.page) && rightTime(c, headline)).slice(0, 2).forEach((c) => real.set(c.page, c));
@@ -270,7 +276,7 @@ export async function findClips(queries, headline, { key, models, country, pixab
         const bytes = Buffer.from(await (await get(c.url)).arrayBuffer());
         const problem = await showsWrongYear(frames ? await frames(bytes) : [c.bytes], headline, { key, models });
         if (problem) { log(`Clip rejected, ${problem}: ${c.page}`); continue; }
-        clips.push({ video: true, bytes, credit: c.via ? creditOf(c) : `${c.author} / Pixabay`, page: c.page });
+        clips.push({ video: true, bytes, credit: c.via ? creditOf(c) : `${c.author} / Pixabay`, page: c.page, real: Boolean(c.via) });
       } catch (err) { log(`Clip did not load: ${err.message}`); }
     }
     return clips;

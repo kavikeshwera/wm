@@ -40,13 +40,12 @@
         "CBS Entertainment",
         "ABC Entertainment",
         "Variety",
-        "ESPN",
         "CBS Sports",
         "CBS World",
         "NPR World",
         "CBS Politics"
       ],
-      "min_publishers": 2,
+      "min_publishers": 1,
       "max_age_hours": 24,
       "same_story_hours": 48,
       "max_posts_per_day": 24,
@@ -152,10 +151,6 @@
           "url": "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en"
         },
         {
-          "name": "ESPN",
-          "url": "https://www.espn.com/espn/rss/news"
-        },
-        {
           "name": "CBS Sports",
           "url": "https://www.cbssports.com/rss/headlines/"
         },
@@ -191,7 +186,12 @@
       },
       "queue": [],
       "trends_url": "https://trends.google.com/trending/rss?geo=US",
-      "trending": true
+      "trending": true,
+      "confirm_topics": [
+        "crime",
+        "conflict",
+        "politics"
+      ]
     }
   ]
 }
