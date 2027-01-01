@@ -48,13 +48,13 @@ if (command === 'publish') {
   const stories = JSON.parse(await readFile(`${dir}/stories.json`, 'utf8'));
   // The Page is the final guard in case an earlier run published but could not save its history.
   const recent = (await recentReels(config.graph_version, creds)).some((r) => Date.now() - Date.parse(r.created_time) < 30 * 60_000
-    || (stories.length === 1 && r.description?.includes(stories[0].url)));
+    || r.description?.includes(stories[0].url));
   if (recent) {
     console.log('This Reel, or one from the last half hour, is already on the Page.');
   } else {
     const id = await publishReel(config.graph_version, creds, { description: await readFile(`${dir}/caption.txt`, 'utf8'), video: await readFile(`${dir}/reel.mp4`) });
     const history = await reelHistory();
-    history.push({ time: new Date().toISOString(), id, stories, media: JSON.parse(await readFile(`${dir}/media.json`, 'utf8')) });
+    history.push({ time: new Date().toISOString(), id, kind: (await readFile(`${dir}/kind.txt`, 'utf8')).trim(), stories, media: JSON.parse(await readFile(`${dir}/media.json`, 'utf8')) });
     await writeFile(file, `${JSON.stringify(history.slice(-500), null, 1)}\n`);
     console.log(`Published Reel ${id}`);
   }
