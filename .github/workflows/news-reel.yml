@@ -10,9 +10,9 @@ on:
         options: [preview, auto, live]
         default: preview
       kind:
-        description: 'auto makes one round-up each evening and single stories the rest of the day'
+        description: 'auto makes one round-up each evening and the biggest new stories the rest of the day'
         type: choice
-        options: [auto, single, roundup]
+        options: [auto, stories, roundup]
         default: auto
   # Code changes only ever produce a preview.
   push:
@@ -38,7 +38,7 @@ jobs:
       LIVE: ${{ inputs.mode == 'auto' || inputs.mode == 'live' }}
       POSTS_FILE: ${{ github.workspace }}/../posts.json
       MODE: ${{ inputs.mode }}
-      REEL_KIND: ${{ inputs.kind || 'single' }}
+      REEL_KIND: ${{ inputs.kind || 'stories' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

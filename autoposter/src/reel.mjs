@@ -17,6 +17,7 @@ import { cleanLink, writePost } from './write.mjs';
 
 const [W, H, FPS] = [1080, 1920, 30];
 const M = 64;
+const MIN_SECONDS = 40; // Reels end between about 40 and 57 seconds.
 const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
 // "Jan. 2", "U.S. officials" and "St. Louis" do not end a sentence.
@@ -307,10 +308,10 @@ async function main() {
   const reels = process.env.STATE_DIR ? await reelHistory() : [];
   const posts = process.env.POSTS_FILE ? await reelHistory(process.env.POSTS_FILE) : [];
   // Once an evening: a round-up of the day's biggest stories. It may repeat stories told alone earlier, but no earlier round-up.
-  const roundups = reels.filter((r) => r.stories.length >= 3);
+  const roundups = reels.filter((r) => (r.kind ? r.kind === 'roundup' : r.stories.length >= 3));
   const kind = process.env.REEL_KIND || 'auto';
   let roundup = kind === 'roundup' || (kind === 'auto' && isDue(roundups, { timezone: page.timezone, hours: page.reel.roundup_hours }));
-  note(roundup ? 'Making a round-up.' : 'Making a single-story Reel.');
+  note(roundup ? 'Making a round-up.' : 'Making a Reel of the biggest stories.');
   const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page, {
     history: roundup ? usedStories([], roundups) : usedStories(posts, reels), trends: await loadTrends(page.trends_url, note),
   }).filter((s) => s.topic !== 'crime'); // Killings and assaults are told as photo posts, not with a cheerful voice and stock clips.
@@ -322,17 +323,18 @@ async function main() {
   const mixed = [...first.filter((s) => !limited(s)), ...first.filter(limited), ...stories.filter((s) => !first.includes(s) && !limited(s) && s.topic !== 'weather')];
   const scenes = [];
   const used = usedMedia(posts, reels);
-  // A single story should show its actual subject. The first good one with general pictures is kept in case none does.
-  let spare = null;
-  const queue = (roundup ? mixed : stories).slice(0, roundup ? 10 : 5).map((story) => ({ story }));
-  while (queue.length || spare) {
-    if (scenes.length === (roundup ? 4 : 1)) break;
-    const next = queue.shift() ?? spare;
-    if (next === spare) spare = null;
+  // Stories that show their actual subject go first; good ones with general pictures wait in case too few do.
+  const spares = [];
+  const order = roundup ? mixed : [...first, ...stories.filter((s) => !first.includes(s))];
+  const queue = order.slice(0, roundup ? 10 : 6).map((story) => ({ story }));
+  const length = () => scenes.reduce((t, x) => t + x.seconds, roundup ? 7 : 3);
+  while (queue.length || spares.length) {
+    if (scenes.length === 4 || (!roundup && length() >= MIN_SECONDS)) break;
+    const next = queue.shift() ?? spares.sort((a, b) => b.rich - a.rich).shift();
     const { story } = next;
     const post = next.post ?? await writePost(story, page, gemini);
     if (!post?.ai) continue;
-    const want = roundup ? 2 : 3;
+    const want = 2;
     const options = { ...gemini, country: story.abroad ? null : page.country, real: post.realSearches, pixabay: process.env.PIXABAY_API_KEY, used };
     const found = next.found ?? await findClips(post.photoSearches, post.headline, { ...options, count: want, frames: clipFrames });
     // The person the story is about comes first; stock photos only fill what is missing.
@@ -348,19 +350,19 @@ async function main() {
       const taken = new Set([...used, ...found.map((m) => m.page)]);
       found.push(...await findPhotos(post.photoSearches, post.headline, { ...options, used: taken, count: want - found.length }));
     }
-    // One still for a whole Reel is dull: a single story needs moving pictures or at least two photos.
-    const rich = found.length > 1 || found[0].video;
-    if (!roundup && !next.found && !(rich && found.some((m) => m.real))) { if (!spare || (rich && !spare.rich)) spare = { story, post, found, rich }; continue; }
-    const text = spokenText(post.summary, roundup ? 42 : 75);
+    // One still for a whole story is dull: moving pictures or two photos are better.
+    const rich = Number(found.length > 1 || Boolean(found[0].video));
+    if (!roundup && !next.found && !(rich && found.some((m) => m.real))) { spares.push({ story, post, found, rich }); continue; }
+    const text = spokenText(post.summary, roundup ? 42 : 60);
     const wav = `${out}/s${scenes.length}.wav`;
     const { speech, chunks } = sayTimed(text, wav);
-    // Keep the promise on the first screen: stop before the Reel passes a minute.
-    if (scenes.length >= 3 && scenes.reduce((t, x) => t + x.seconds, 7) + speech > 58) break;
+    // Under a minute, always: a story that does not fit is left for the next Reel.
+    if (scenes.length >= (roundup ? 3 : 1) && length() + speech > 57) { if (roundup) break; continue; }
     const media = [];
     for (const [i, m] of found.entries()) { used.add(m.page); media.push({ img: await load(m, `${out}/s${scenes.length}${i}.mp4`), credit: m.credit, page: m.page }); }
     scenes.push({
       kind: 'story', wav, speech, lead: 0.35, seconds: speech + 0.75, media, post,
-      headline: post.headline, label: story.abroad ? 'World' : TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, title: story.lead.title, topic: story.topic, text, chunks, cardFor: roundup ? 3.2 : 4.5,
+      headline: post.headline, label: story.abroad ? 'World' : TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, title: story.lead.title, topic: story.topic, text, chunks, cardFor: 3.6,
     });
     note(`Story ${scenes.length}: ${post.headline} | ${text} | pictures: ${found.map((m) => `${m.real ? 'exact' : 'general'} ${m.page}`).join(', ')}`);
   }
@@ -372,7 +374,7 @@ async function main() {
 
   const date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: page.timezone });
   const extra = (kind, text) => { const wav = `${out}/${kind}.wav`; const speech = say(text, wav); return { kind, wav, speech, lead: 0.2, seconds: speech + 0.5 }; };
-  // A single story starts at once: the first second decides whether people keep watching.
+  // The biggest story starts at once: the first second decides whether people keep watching.
   const all = [
     ...(roundup ? [{ ...extra('open', "Here's your U.S. news in under a minute."), img: scenes[0].media[0].img, date }] : []),
     ...scenes,
@@ -409,9 +411,10 @@ async function main() {
   const [one] = scenes;
   const caption = roundup
     ? `US news in under a minute, ${date}.\n\n${scenes.map((s, i) => `${i + 1}. ${s.headline}\n${s.source}: ${s.url}`).join('\n\n')}\n\n${pictures}\n\n${made}\n\n#USNews`
-    : `${one.headline}\n\n${one.post.summary}\n\nSource: ${one.source}\n${cleanLink(one.url)}\n\n${pictures}\n\n${made}\n\n${[...new Set([...one.post.hashtags, 'USNews'])].map((t) => `#${t}`).join(' ')}`;
+    : `${one.headline}\n\n${scenes.map((s) => `${scenes.length > 1 ? `▪️ ${s === one ? '' : `${s.headline}. `}` : ''}${s.post.summary}\nSource: ${s.source}, ${cleanLink(s.url)}`).join('\n\n')}\n\n${pictures}\n\n${made}\n\n${[...new Set([...one.post.hashtags.slice(0, 3), ...scenes.slice(1).flatMap((s) => s.post.hashtags.slice(0, 1)), 'USNews'])].map((t) => `#${t}`).join(' ')}`;
   await writeFile(`${out}/caption.txt`, `${caption}\n`);
   await writeFile(`${out}/stories.json`, JSON.stringify(scenes.map(({ url, title, topic, headline }) => ({ url: cleanLink(url), title, topic, headline }))));
+  await writeFile(`${out}/kind.txt`, roundup ? 'roundup' : 'stories');
   await writeFile(`${out}/media.json`, JSON.stringify(scenes.flatMap((s) => s.media.map((m) => m.page))));
   await writeFile(`${out}/script.txt`, `${all.map((s) => s.text ?? s.kind).join('\n\n')}\n`);
   note(`Reel: ${(all.reduce((a, s) => a + s.seconds, 0)).toFixed(1)} seconds`);
