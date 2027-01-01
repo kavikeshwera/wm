@@ -107,7 +107,7 @@ async function askGemini(parts, schema, { key, models }) {
 const SEEN = { type: 'OBJECT', properties: { text: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['text'] };
 
 // Second look at the full-size picture: every readable word is listed and the code, not the model, judges the years.
-async function showsWrongYear(images, headline, gemini) {
+export async function showsWrongYear(images, headline, gemini) {
   const parts = [{ text: 'List every piece of text and every number that can be read in these pictures: signs, screens, banners, glasses, balloons, lights, clothes, plates, watermarks. Look closely for years such as 2022, also when shaped from lights, fireworks or balloons, or partly hidden. Copy them exactly. Empty list if there is none.' }];
   images.forEach((b) => parts.push({ inlineData: { mimeType: 'image/jpeg', data: b.toString('base64') } }));
   const seen = await askGemini(parts, SEEN, gemini);
