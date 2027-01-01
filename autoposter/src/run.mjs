@@ -135,9 +135,9 @@ async function runPage(page, creds, asked) {
   log(`Eligible stories: ${stories.length}`);
   stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}${s.trend ? ` TRENDING ${s.trend}` : ''}${s.topRank == null ? '' : ` TOP ${s.topRank + 1}`}] ${s.lead.title} (${s.lead.outlet})`));
 
-  // The biggest story with a real picture wins; stock is only the fallback.
+  // The biggest story with a picture of its actual subject wins; a general picture is only the fallback.
   let fallback = null;
-  for (const story of stories.slice(0, 6)) {
+  for (const story of stories.slice(0, 4)) {
     if (onPage.some((m) => m.includes(cleanLink(story.lead.url)))) continue;
     const post = await writePost(story, page, { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log });
     if (!post) { log(`Skipped: ${story.lead.title}`); continue; }

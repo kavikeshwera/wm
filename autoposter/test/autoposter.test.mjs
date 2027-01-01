@@ -1,6 +1,6 @@
 import { sentencesOf, timeWords } from '../src/reel.mjs';
 import { minutesSinceLast, reelIsNext, usedStories } from '../src/slots.mjs';
-import { isDated, rightTime, wrongYear } from '../src/photos.mjs';
+import { isDated, oldDisaster, rightTime, wrongYear } from '../src/photos.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanText, parseFeed } from '../src/feeds.mjs';
@@ -185,4 +185,12 @@ test('captions: every word is timed, in order, inside its sentence', () => {
 test('sentences: abbreviations do not split', () => {
   assert.deepEqual(sentencesOf('The game moves to Saturday, Jan. 2. U.S. officials agreed with St. Louis. It cost $3.5 million!'),
     ['The game moves to Saturday, Jan. 2.', 'U.S. officials agreed with St. Louis.', 'It cost $3.5 million!']);
+});
+
+test('photos: an archive disaster never stands in for a new one', () => {
+  const storm = 'Winter storm batters California with rain';
+  assert.equal(oldDisaster({ title: 'File:Guerneville California flooding.jpg', via: 'Wikimedia Commons' }, storm), true);
+  assert.equal(oldDisaster({ title: 'File:Rose Bowl stadium.jpg', via: 'Wikimedia Commons' }, storm), false);
+  assert.equal(oldDisaster({ title: 'File:FDNY fire truck.jpg', via: 'Wikimedia Commons' }, 'Explosion in New York injures 8'), false);
+  assert.equal(oldDisaster({ title: 'File:1906 fire.jpg', via: 'Wikimedia Commons' }, 'Google raises prices'), false);
 });

@@ -103,7 +103,12 @@ export const isDated = (headline) => yearsIn(headline).length > 0
   || /\b(new year|christmas|thanksgiving|halloween|independence day|fourth of july|4th of july|parade|countdown|super bowl|world series|olympic\w*|election day|inauguration|black friday|anniversary|festival|marathon|awards?|oscars?|grammys?|emmys?)\b/i.test(headline);
 // For a yearly event, a photo known to be older, or from an album whose date we cannot see, is out.
 export const rightTime = (p, headline) => !wrongYear(p.title, headline)
+  && !oldDisaster(p, headline)
   && (!isDated(headline) || (p.year ? p.year >= yearNow() : p.via === 'Pixabay'));
+
+// Archives hold past disasters. In a story about a new one they would pass for it, so they are left out by title.
+const DISASTER = /\b(flood\w*|storms?|wildfires?|blaze|fires?(?! (truck|engine|department|station|dept))|crash\w*|explo\w*|blast|riots?|protest\w*|tornado\w*|hurricane\w*|earthquakes?|derail\w*|wreck\w*|damage\w*|aftermath|collaps\w*|landslides?|avalanches?|snowstorm|blizzards?)\b/i;
+export const oldDisaster = (p, headline) => p.via !== 'Pixabay' && Boolean(p.via) && DISASTER.test(headline) && DISASTER.test(p.title);
 
 async function askGemini(parts, schema, { key, models }) {
   for (const [n, model] of [...models, ...models].entries()) {
@@ -137,15 +142,15 @@ export async function showsWrongYear(images, headline, gemini) {
   return wrongYear(text, headline) || wrongYear(text.replace(/(?<=\b\d{1,2})[\s|]+(?=\d{1,2}\b)/g, ''), headline) ? `it shows "${text.slice(0, 120)}"` : null;
 }
 
-const PICK = { type: 'OBJECT', properties: { picks: { type: 'ARRAY', items: { type: 'INTEGER' } }, reason: { type: 'STRING' } }, required: ['picks', 'reason'] };
+const PICK = { type: 'OBJECT', properties: { picks: { type: 'ARRAY', items: { type: 'INTEGER' } }, exact: { type: 'ARRAY', items: { type: 'INTEGER' } }, reason: { type: 'STRING' } }, required: ['picks', 'exact', 'reason'] };
 
 async function choose(candidates, headline, { key, models, country, kind = 'photo', person }) {
   const parts = [{ text: `${kind === 'video' ? 'These are still frames of video clips. ' : ''}Choose file ${kind}s for this news headline: ${JSON.stringify(headline)}
-Reply with the numbers of up to 3 good photos in picks, best first, or an empty list if none is good. Good means: clearly about the subject, sharp, modern, attractive on a phone.
+Reply with the numbers of up to 3 good photos in picks, best first, or an empty list if none is good. In exact, list those of your picks that show the very place, team, agency, company, product or event named in the headline, not just something of its kind. Good means: clearly about the subject, sharp, modern, attractive on a phone.
 ${person ? `The photo must be a clear, respectful picture of ${person}, and the title given with it must say so. Reject group photos where it is unclear who is who, old or unflattering pictures, and photos with other people in focus. Reject any photo that` : 'Reject any photo that has a recognizable person as its subject,'} shows injury, death or a weapon pointed at people, has a watermark or large text,
 is a map, chart, logo, scan, screenshot, illustration or computer-generated picture, shows a different kind of ship, aircraft, vehicle or building than the one in the story, or could make readers believe something false about the story.
 Every picture is labelled as a file photo, so a real picture of the same place, stadium, building, agency, company or product is good even when it does not show the event itself or its weather. Prefer such real, specific pictures (titles starting with File:) over generic stock.
-Never let a similar event or place stand in for the real one: for a flood, fire, crash, storm, explosion, protest or game, reject pictures of any other flood, fire, crash, storm, explosion, protest or game, wherever it was. Show the actual place, team, agency or company instead.
+Never let a similar event or place stand in for the real one: for a flood, fire, crash, storm, explosion, protest or game, reject pictures of any other flood, fire, crash, storm, explosion, protest or game, wherever it was. Show the actual place, team, agency or company instead. In military stories, troops and equipment must belong to a country the story is about.
 Today is ${new Date().toISOString().slice(0, 10)}. Reject any photo that shows a year other than ${yearNow()}, or that is clearly from an earlier edition of a yearly event.${country ? `
 The story is about ${country}. Read every sign, board, flag, plate and photo title: reject any photo that shows or names a place, airline route or language from another country. Also reject signs whose wording or design is not used there (for example "Arrivals hall" or "Baggage hall" in an American airport). If unsure, reject it.` : ''}` }];
   candidates.forEach((c, i) => parts.push({ text: `Photo ${i + 1}: ${c.title}` }, { inlineData: { mimeType: c.type, data: c.bytes.toString('base64') } }));
@@ -219,7 +224,8 @@ export async function findPhotos(queries, headline, { key, models, country, peop
       } catch { /* skip photos that do not load */ }
     }
     if (!shortlist.length) { log(`No free photo found for: ${queries.join(' | ')}`); return photos; }
-    const { picks, reason } = await choose(shortlist, headline, { key, models, country });
+    const { picks, exact = [], reason } = await choose(shortlist, headline, { key, models, country });
+    exact.forEach((n) => { if (shortlist[n - 1]) shortlist[n - 1].exact = true; });
     const chosen = [...new Set(picks)].map((n) => shortlist[n - 1]).filter(Boolean);
     log(`Photo: ${chosen.map((c) => `${c.title} (${c.licence})`).join(' + ') || 'none'} of ${shortlist.length}. ${reason}`);
     for (const c of chosen) {
@@ -228,7 +234,7 @@ export async function findPhotos(queries, headline, { key, models, country, peop
         const bytes = Buffer.from(await (await get(c.image)).arrayBuffer());
         const problem = await showsWrongYear([bytes], headline, { key, models });
         if (problem) { log(`Photo rejected, ${problem}: ${c.page}`); continue; }
-        photos.push({ bytes, credit: creditOf(c), page: c.page, real: c.via !== 'Pixabay' });
+        photos.push({ bytes, credit: creditOf(c), page: c.page, real: Boolean(c.exact) });
       } catch (err) { log(`Photo did not load: ${err.message}`); }
     }
     return photos;
@@ -268,7 +274,8 @@ export async function findClips(queries, headline, { key, models, country, real:
       try { shortlist.push({ ...c, type: 'image/jpeg', bytes: Buffer.from(await (await get(c.small)).arrayBuffer()) }); } catch { /* skip */ }
     }
     if (!shortlist.length) { log(`No video clip found for: ${queries.join(' | ')}`); return []; }
-    const { picks, reason } = await choose(shortlist, headline, { key, models, country, kind: 'video' });
+    const { picks, exact = [], reason } = await choose(shortlist, headline, { key, models, country, kind: 'video' });
+    exact.forEach((n) => { if (shortlist[n - 1]) shortlist[n - 1].exact = true; });
     const chosen = [...new Set(picks)].map((n) => shortlist[n - 1]).filter(Boolean);
     log(`Clips: ${chosen.map((c) => c.title).join(' + ') || 'none'} of ${shortlist.length}. ${reason}`);
     const clips = [];
@@ -278,7 +285,7 @@ export async function findClips(queries, headline, { key, models, country, real:
         const bytes = Buffer.from(await (await get(c.url)).arrayBuffer());
         const problem = await showsWrongYear(frames ? await frames(bytes) : [c.bytes], headline, { key, models });
         if (problem) { log(`Clip rejected, ${problem}: ${c.page}`); continue; }
-        clips.push({ video: true, bytes, credit: c.via ? creditOf(c) : `${c.author} / Pixabay`, page: c.page, real: Boolean(c.via) });
+        clips.push({ video: true, bytes, credit: c.via ? creditOf(c) : `${c.author} / Pixabay`, page: c.page, real: Boolean(c.exact) });
       } catch (err) { log(`Clip did not load: ${err.message}`); }
     }
     return clips;

@@ -322,9 +322,9 @@ async function main() {
   const mixed = [...first.filter((s) => !limited(s)), ...first.filter(limited), ...stories.filter((s) => !first.includes(s) && !limited(s) && s.topic !== 'weather')];
   const scenes = [];
   const used = usedMedia(posts, reels);
-  // A single story should have real pictures. The first good one with stock only is kept in case none has.
+  // A single story should show its actual subject. The first good one with general pictures is kept in case none does.
   let spare = null;
-  const queue = (roundup ? mixed : stories).slice(0, roundup ? 12 : 7).map((story) => ({ story }));
+  const queue = (roundup ? mixed : stories).slice(0, roundup ? 10 : 5).map((story) => ({ story }));
   while (queue.length || spare) {
     if (scenes.length === (roundup ? 4 : 1)) break;
     const next = queue.shift() ?? spare;
@@ -348,11 +348,6 @@ async function main() {
       const taken = new Set([...used, ...found.map((m) => m.page)]);
       found.push(...await findPhotos(post.photoSearches, post.headline, { ...options, used: taken, count: want - found.length }));
     }
-    // One real photo beats several stock clips.
-    if (!next.found && !found.some((m) => m.real)) {
-      const [photo] = await findPhotos(post.photoSearches, post.headline, { ...options, count: 1 });
-      if (photo?.real) { found.unshift(photo); found.splice(want); }
-    }
     // One still for a whole Reel is dull: a single story needs moving pictures or at least two photos.
     const rich = found.length > 1 || found[0].video;
     if (!roundup && !next.found && !(rich && found.some((m) => m.real))) { if (!spare || (rich && !spare.rich)) spare = { story, post, found, rich }; continue; }
@@ -367,7 +362,7 @@ async function main() {
       kind: 'story', wav, speech, lead: 0.35, seconds: speech + 0.75, media, post,
       headline: post.headline, label: story.abroad ? 'World' : TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, title: story.lead.title, topic: story.topic, text, chunks, cardFor: roundup ? 3.2 : 4.5,
     });
-    note(`Story ${scenes.length}: ${post.headline} | ${text} | pictures: ${found.map((m) => `${m.real ? 'real' : 'stock'} ${m.page}`).join(', ')}`);
+    note(`Story ${scenes.length}: ${post.headline} | ${text} | pictures: ${found.map((m) => `${m.real ? 'exact' : 'general'} ${m.page}`).join(', ')}`);
   }
   if (!scenes.length) throw new Error('No story with pictures for a Reel right now.');
   if (roundup && scenes.length < 3) {
