@@ -1,7 +1,9 @@
 // Builds a vertical news Reel (1080x1920) from today's top stories. It only writes files; reel-state.mjs publishes.
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { BODY, chip, fade, HEAD, wrap } from './card.mjs';
 import { loadItems } from './feeds.mjs';
@@ -39,6 +41,18 @@ export function captionChunks(text, size = 30) {
   const total = chunks.join('').length;
   let at = 0;
   return chunks.map((c) => { const from = at / total; at += c.length; return { text: c, from }; });
+}
+
+// Stills through the whole clip, so a year on a sign is noticed even if it is only on screen for a moment.
+export async function clipFrames(bytes) {
+  const dir = await mkdtemp(join(tmpdir(), 'clip-'));
+  try {
+    await writeFile(join(dir, 'clip.mp4'), bytes);
+    execFileSync('ffmpeg', ['-v', 'error', '-i', join(dir, 'clip.mp4'), '-vf', 'fps=1/2,scale=1280:-2', '-frames:v', '8', join(dir, '%02d.jpg')]);
+    const files = (await readdir(dir)).filter((f) => f.endsWith('.jpg')).sort();
+    if (!files.length) throw new Error('no frames');
+    return await Promise.all(files.map((f) => readFile(join(dir, f))));
+  } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
 // Plays a clip into its own canvas, one frame per call, so it can be drawn like a photo. Short clips loop.
@@ -227,7 +241,7 @@ async function main() {
     const post = await writePost(story, page, gemini);
     if (!post?.ai) continue;
     const options = { ...gemini, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used };
-    const media = await findClips(post.photoSearches, post.headline, { ...options, count: 2 });
+    const media = await findClips(post.photoSearches, post.headline, { ...options, count: 2, frames: clipFrames });
     if (media.length < 2) media.push(...await findPhotos(post.photoSearches, post.headline, { ...options, count: 2 - media.length }));
     const [pic, pic2] = media;
     if (!pic) continue;
