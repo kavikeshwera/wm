@@ -44,8 +44,8 @@
       "min_publishers": 2,
       "max_age_hours": 24,
       "same_story_hours": 48,
-      "max_posts_per_day": 12,
-      "min_minutes_between_posts": 105,
+      "max_posts_per_day": 24,
+      "min_minutes_between_posts": 40,
       "ai_label": "Summary written with AI from the reports listed above.",
       "country": "United States of America",
       "timezone": "America/New_York",
@@ -151,7 +151,7 @@
         "crime",
         "conflict"
       ],
-      "max_limited_per_day": 2,
+      "max_limited_per_day": 5,
       "default_hashtags": [
         "USNews"
       ],
@@ -162,7 +162,8 @@
       ],
       "reel": {
         "enabled": true,
-        "post_hours": [
+        "reels_per_post": 4,
+        "roundup_hours": [
           17,
           23
         ]

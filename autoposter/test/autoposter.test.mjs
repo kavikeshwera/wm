@@ -1,3 +1,4 @@
+import { minutesSinceLast, reelIsNext, usedStories } from '../src/slots.mjs';
 import { isDated, rightTime, wrongYear } from '../src/photos.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -138,4 +139,19 @@ test('photos: an old year never illustrates this year', () => {
   assert.equal(rightTime({ title: 'fireworks', year: 2022, via: 'Wikimedia Commons' }, cities), false);
   assert.equal(rightTime({ title: 'fireworks, night', year: null, via: 'Pixabay' }, cities), true);
   assert.equal(rightTime({ title: 'guitar', year: 2015, via: 'Wikimedia Commons' }, 'Musician dies at 73'), true);
+});
+
+test('slots: 4 Reels, then 1 post, and no story twice', () => {
+  const posts = [{ time: '2027-01-01T00:00:00Z', url: 'https://a.b/0', title: 'x' }];
+  const reels = [];
+  let order = '';
+  for (let h = 1; h <= 20; h++) {
+    const time = new Date(Date.parse('2027-01-01T00:00:00Z') + h * 3_600_000).toISOString();
+    if (reelIsNext(posts, reels, 4)) { reels.push({ time, stories: [{ url: `https://a.b/${h}`, title: 'y' }] }); order += 'R'; } else { posts.push({ time, url: `https://a.b/${h}`, title: 'z' }); order += 'P'; }
+  }
+  assert.equal(order, 'RRRRPRRRRPRRRRPRRRRP');
+  assert.equal(usedStories(posts, reels).length, 21);
+  // A scheduled greeting is an extra: it changes neither the order nor the timing.
+  const greeting = { time: '2027-01-01T20:30:00Z', url: 'request:hello', title: 'hi' };
+  assert.equal(minutesSinceLast([greeting, ...posts], reels, Date.parse('2027-01-01T21:00:00Z')), 60);
 });

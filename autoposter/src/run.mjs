@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { loadItems } from './feeds.mjs';
 import { rankStories } from './select.mjs';
+import { minutesSinceLast, usedMedia, usedStories } from './slots.mjs';
 import { loadTrends } from './trends.mjs';
 import { buildCaption, cleanLink, writePost } from './write.mjs';
 import { findPhotos } from './photos.mjs';
@@ -73,10 +74,10 @@ async function runPage(page, creds, asked) {
   const hour = Number(new Date(time).toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: page.timezone ?? 'UTC' }));
   if (!now && live && page.post_hours && (hour < page.post_hours[0] || hour >= page.post_hours[1])) return log('Outside posting hours.');
 
-  const today = history.filter((h) => time - Date.parse(h.time) < 86_400_000).length;
+  const today = history.filter((h) => !h.url.startsWith('request:') && time - Date.parse(h.time) < 86_400_000).length;
   // Reels and posts share the same slots, so the newest of either counts.
   const reels = process.env.REELS_FILE ? await loadHistory(process.env.REELS_FILE) : [];
-  const sinceLast = (time - Math.max(...[history.at(-1), reels.at(-1)].map((h) => Date.parse(h?.time ?? 0)))) / 60_000;
+  const sinceLast = minutesSinceLast(history, reels, time);
   if (!now && live && today >= page.max_posts_per_day) return log('Daily limit reached.');
   if (!now && live && sinceLast < page.min_minutes_between_posts) return log('Last post is too recent.');
 
@@ -130,7 +131,7 @@ async function runPage(page, creds, asked) {
   }
 
   const trends = await loadTrends(page.trends_url, log);
-  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history: live ? history : history.slice(-3), trends });
+  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, log), page, { history: live ? usedStories(history, reels) : history.slice(-3), trends });
   log(`Eligible stories: ${stories.length}`);
   stories.slice(0, 20).forEach((s, i) => log(`  ${i + 1}. [${s.publishers}${s.topic ? ` ${s.topic}` : ''}${s.trend ? ` TRENDING ${s.trend}` : ''}] ${s.lead.title} (${s.lead.outlet})`));
 
@@ -140,7 +141,7 @@ async function runPage(page, creds, asked) {
     if (!post) { log(`Skipped: ${story.lead.title}`); continue; }
 
     const [photo] = await findPhotos(post.photoSearches, post.headline, {
-      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used: new Set(history.map((h) => h.photo)), log,
+      key: process.env.GEMINI_API_KEY, models: config.gemini_models, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used: usedMedia(history, reels), log,
     });
     await publish(story, post, photo);
     return;

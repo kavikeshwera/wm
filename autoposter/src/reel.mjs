@@ -8,10 +8,12 @@ import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { BODY, chip, fade, HEAD, wrap } from './card.mjs';
 import { loadItems } from './feeds.mjs';
 import { findClips, findPhotos } from './photos.mjs';
-import { reelHistory } from './reel-state.mjs';
+import { isDue, reelHistory } from './reel-state.mjs';
 import { rankStories } from './select.mjs';
+import { usedMedia, usedStories } from './slots.mjs';
+import { loadTrends } from './trends.mjs';
 import { TOPIC_LABELS } from './topics.mjs';
-import { writePost } from './write.mjs';
+import { cleanLink, writePost } from './write.mjs';
 
 const [W, H, FPS] = [1080, 1920, 30];
 const [M, PANEL] = [72, 1000];
@@ -123,12 +125,13 @@ export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
   ctx.beginPath();
   ctx.rect(0, 0, W, height);
   ctx.clip();
-  // Each photo pushes the last one out to the left; a second photo arrives halfway through a story.
-  const half = scene.seconds / 2;
-  const second = scene.img2 && t >= half;
-  const now = second ? scene.img2 : scene.img;
-  const since = second ? t - half : t;
-  const before = second ? scene.img : previous?.img2 ?? previous?.img;
+  // Each picture pushes the last one out to the left; a story's pictures share its time equally.
+  const media = scene.media ?? [{ img: scene.img }];
+  const part = scene.seconds / media.length;
+  const at = Math.min(media.length - 1, Math.floor(t / part));
+  const now = media[at].img;
+  const since = t - at * part;
+  const before = at ? media[at - 1].img : previous?.media.at(-1).img;
   photo(ctx, now, height, 1.02 + 0.09 * (since / scene.seconds));
   const slide = ease(since / 0.45);
   if (before && slide < 1) {
@@ -191,7 +194,7 @@ export function drawScene(ctx, scene, t, { brand, index, count, previous }) {
   ctx.fillText(`Source: ${scene.source}`, M, PANEL + 580);
   ctx.font = `22px ${BODY}`;
   ctx.fillStyle = '#b9cad8';
-  let credit = `${(second ? scene.img2 : scene.img).isClip ? 'File video' : 'File photo'}: ${second ? scene.credit2 : scene.credit}`;
+  let credit = `${now.isClip ? 'File video' : 'File photo'}: ${media[at].credit}`;
   while (ctx.measureText(credit).width > W - M * 2) credit = `${credit.slice(0, -2).trimEnd()}…`;
   ctx.fillText(credit, M, PANEL + 618);
 
@@ -227,43 +230,57 @@ async function main() {
   const page = config.pages.find((p) => p.id === 'news');
   const gemini = { key: process.env.GEMINI_API_KEY, models: config.gemini_models, log: note };
 
-  const past = process.env.STATE_DIR ? (await reelHistory()).flatMap((r) => r.stories.map((x) => ({ ...x, time: r.time }))) : [];
-  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page, { history: past }).filter((s) => s.topic !== 'crime');
+  const reels = process.env.STATE_DIR ? await reelHistory() : [];
+  const posts = process.env.POSTS_FILE ? await reelHistory(process.env.POSTS_FILE) : [];
+  // Once an evening: a round-up of the day's biggest stories. It may repeat stories told alone earlier, but no earlier round-up.
+  const roundups = reels.filter((r) => r.stories.length >= 3);
+  const kind = process.env.REEL_KIND || 'auto';
+  let roundup = kind === 'roundup' || (kind === 'auto' && isDue(roundups, { timezone: page.timezone, hours: page.reel.roundup_hours }));
+  note(roundup ? 'Making a round-up.' : 'Making a single-story Reel.');
+  const stories = rankStories(await loadItems(page.feed_groups, page.extra_feeds, note), page, {
+    history: roundup ? usedStories([], roundups) : usedStories(posts, reels), trends: await loadTrends(page.trends_url, note),
+  }).filter((s) => s.topic !== 'crime');
+  note(`Eligible stories: ${stories.length}`);
   // Different topics first, everyday ones before politics and conflict, then second stories to fill up.
   const seen = new Set();
   const first = stories.filter((s) => !seen.has(s.topic) && seen.add(s.topic));
   const limited = (s) => page.limit_topics.includes(s.topic);
   const mixed = [...first.filter((s) => !limited(s)), ...first.filter(limited), ...stories.filter((s) => !first.includes(s) && !limited(s) && s.topic !== 'weather')];
   const scenes = [];
-  const used = new Set();
-  for (const story of mixed) {
-    if (scenes.length === 4) break;
+  const used = usedMedia(posts, reels);
+  for (const story of (roundup ? mixed : stories).slice(0, 12)) {
+    if (scenes.length === (roundup ? 4 : 1)) break;
     const post = await writePost(story, page, gemini);
     if (!post?.ai) continue;
+    const want = roundup ? 2 : 3;
     const options = { ...gemini, country: page.country, pixabay: process.env.PIXABAY_API_KEY, used };
-    const media = await findClips(post.photoSearches, post.headline, { ...options, count: 2, frames: clipFrames });
-    if (media.length < 2) media.push(...await findPhotos(post.photoSearches, post.headline, { ...options, count: 2 - media.length }));
-    const [pic, pic2] = media;
-    if (!pic) continue;
-    media.forEach((x) => used.add(x.page));
-    const text = spokenText(post.summary);
+    const found = await findClips(post.photoSearches, post.headline, { ...options, count: want, frames: clipFrames });
+    if (found.length < want) found.push(...await findPhotos(post.photoSearches, post.headline, { ...options, count: want - found.length }));
+    if (!found.length) continue;
+    const text = spokenText(post.summary, roundup ? 42 : 75);
     const wav = `${out}/s${scenes.length}.wav`;
     const speech = say(text, wav);
     // Keep the promise on the first screen: stop before the Reel passes a minute.
     if (scenes.length >= 3 && scenes.reduce((t, x) => t + x.seconds, 7) + speech > 58) break;
+    const media = [];
+    for (const [i, m] of found.entries()) { used.add(m.page); media.push({ img: await load(m, `${out}/s${scenes.length}${i}.mp4`), credit: m.credit, page: m.page }); }
     scenes.push({
-      kind: 'story', wav, speech, lead: 0.35, seconds: speech + 0.75, img: await load(pic, `${out}/s${scenes.length}a.mp4`), credit: pic.credit,
-      img2: pic2 && await load(pic2, `${out}/s${scenes.length}b.mp4`), credit2: pic2?.credit, photos: [pic, pic2].filter(Boolean).map((x) => `${x.credit} ${x.page}`),
+      kind: 'story', wav, speech, lead: 0.35, seconds: speech + 0.75, media, post,
       headline: post.headline, label: TOPIC_LABELS[story.topic] ?? 'United States', source: story.lead.outlet, url: story.lead.url, title: story.lead.title, topic: story.topic, text, chunks: captionChunks(text),
     });
     note(`Story ${scenes.length}: ${post.headline} | ${text}`);
   }
-  if (scenes.length < 3) throw new Error('Not enough stories with photos for a Reel today.');
+  if (!scenes.length) throw new Error('No story with pictures for a Reel right now.');
+  if (roundup && scenes.length < 3) {
+    roundup = false;
+    scenes.splice(1).forEach((s) => s.media.forEach((m) => m.img.close?.()));
+  }
 
   const date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: page.timezone });
   const extra = (kind, text) => { const wav = `${out}/${kind}.wav`; const speech = say(text, wav); return { kind, wav, speech, lead: 0.2, seconds: speech + 0.5 }; };
+  // A single story starts at once: the first second decides whether people keep watching.
   const all = [
-    { ...extra('open', "Here's your U.S. news in under a minute."), img: scenes[0].img, date },
+    ...(roundup ? [{ ...extra('open', "Here's your U.S. news in under a minute."), img: scenes[0].media[0].img, date }] : []),
     ...scenes,
     { ...extra('end', 'Follow 50 State Wire for daily U.S. news.') },
   ];
@@ -280,22 +297,28 @@ async function main() {
   const ctx = canvas.getContext('2d');
   for (const [n, s] of all.entries()) {
     const before = all[n - 1];
-    const context = { brand: page.brand, index: n - 1, count: scenes.length, previous: before?.kind === 'story' && s.kind === 'story' ? before : null };
+    const context = { brand: page.brand, index: scenes.indexOf(s), count: scenes.length, previous: before?.kind === 'story' && s.kind === 'story' ? before : null };
     for (let f = 0; f < s.frames; f++) {
-      const playing = s.img2 && f / FPS >= s.seconds / 2 ? s.img2 : s.img;
+      const playing = s.media ? s.media[Math.min(s.media.length - 1, Math.floor(f / FPS / (s.seconds / s.media.length)))].img : s.img;
       await playing?.advance?.();
       drawScene(ctx, s, f / FPS, context);
       if (!ff.stdin.write(Buffer.from(canvas.data()))) await once(ff.stdin, 'drain');
     }
   }
-  scenes.forEach((s) => { s.img.close?.(); s.img2?.close?.(); });
+  scenes.forEach((s) => s.media.forEach((m) => m.img.close?.()));
   ff.stdin.end();
   const [code] = await once(ff, 'close');
   if (code) throw new Error(`ffmpeg failed (${code})`);
   execFileSync('mv', [`${out}/tmp.mp4`, `${out}/reel.mp4`]);
-  const caption = `US news in under a minute, ${date}.\n\n${scenes.map((s, i) => `${i + 1}. ${s.headline}\n${s.source}: ${s.url}`).join('\n\n')}\n\nPictures: ${scenes.flatMap((s) => s.photos).join('; ')}\n\nScript written with AI from the reports above. Computer voice.\n\n#USNews`;
+  const pictures = `Pictures: ${scenes.flatMap((s) => s.media).map((m) => `${m.credit} ${m.page}`).join('; ')}`;
+  const made = 'Script written with AI from the reports above. Computer voice.';
+  const [one] = scenes;
+  const caption = roundup
+    ? `US news in under a minute, ${date}.\n\n${scenes.map((s, i) => `${i + 1}. ${s.headline}\n${s.source}: ${s.url}`).join('\n\n')}\n\n${pictures}\n\n${made}\n\n#USNews`
+    : `${one.headline}\n\n${one.post.summary}\n\nSource: ${one.source}\n${cleanLink(one.url)}\n\n${pictures}\n\n${made}\n\n${[...new Set([...one.post.hashtags, 'USNews'])].map((t) => `#${t}`).join(' ')}`;
   await writeFile(`${out}/caption.txt`, `${caption}\n`);
-  await writeFile(`${out}/stories.json`, JSON.stringify(scenes.map(({ url, title, topic }) => ({ url, title, topic }))));
+  await writeFile(`${out}/stories.json`, JSON.stringify(scenes.map(({ url, title, topic, headline }) => ({ url: cleanLink(url), title, topic, headline }))));
+  await writeFile(`${out}/media.json`, JSON.stringify(scenes.flatMap((s) => s.media.map((m) => m.page))));
   await writeFile(`${out}/script.txt`, `${all.map((s) => s.text ?? s.kind).join('\n\n')}\n`);
   note(`Reel: ${(all.reduce((a, s) => a + s.seconds, 0)).toFixed(1)} seconds`);
   await writeFile(`${out}/log.txt`, `${log.join('\n')}\n`);
