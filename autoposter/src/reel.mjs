@@ -106,44 +106,42 @@ function shade(ctx, from, to, strength) {
   ctx.fillRect(0, Math.min(from, to), W, Math.abs(to - from));
 }
 
-// Black on white, one block per line, under a red label. It opens the story and then clears the picture.
+// The headline stands on the picture beside a yellow bar. It opens the story and then clears the view.
 function headlineCard(ctx, scene, t) {
   const gone = ease((t - scene.cardFor) / 0.35);
   if (gone >= 1) return;
-  let size = 96;
+  let size = 112;
   let lines;
-  do { size -= 4; ctx.font = `${size}px ${HEAD}`; lines = wrap(ctx, scene.headline, 880); } while (lines.length > 4 && size > 60);
-  const step = size * 1.22;
-  const top = 1180 - step * lines.length;
+  do { size -= 4; ctx.font = `${size}px ${HEAD}`; lines = wrap(ctx, scene.headline, 850); } while (lines.length > 4 && size > 64);
+  const step = size * 1.06;
+  const top = 1190 - step * lines.length;
   ctx.save();
   ctx.globalAlpha = 1 - gone;
-  ctx.translate(-70 * gone, 0);
-  const a = ease(t * 4);
+  const g = ctx.createLinearGradient(0, top - 330, 0, 1480);
+  [[0, 0], [0.3, 0.6], [0.8, 0.6], [1, 0]].forEach(([at, a]) => g.addColorStop(at, `rgba(0,0,0,${a})`));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, top - 330, W, 1480 - top + 330);
+  ctx.translate(0, 40 * gone);
+  const grow = ease(t * 2.5);
+  ctx.fillStyle = HOT;
+  ctx.fillRect(M, top + 8, 12, (step * lines.length - 8) * grow);
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, M + 700 * a, H);
-  ctx.clip();
-  chip(ctx, scene.label, M, top - 66, 42);
+  ctx.globalAlpha *= grow;
+  chip(ctx, scene.label, M, top - 84, 40);
   ctx.restore();
   lines.forEach((line, i) => {
-    const shown = ease((t - 0.1 - i * 0.09) * 3.5);
-    if (shown <= 0) return;
-    ctx.font = `${size}px ${HEAD}`;
-    const w = ctx.measureText(line).width + 44;
+    const shown = ease((t - 0.12 - i * 0.1) * 3);
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(M, top + step * i - 1, w * shown, step + 2);
-    ctx.clip();
+    ctx.globalAlpha *= shown;
     ctx.fillStyle = '#fff';
-    ctx.fillRect(M, top + step * i - 1, w, step + 2);
-    ctx.fillStyle = INK;
-    ctx.fillText(line, M + 22, top + step * i + size * 0.96);
+    ctx.font = `${size}px ${HEAD}`;
+    ctx.fillText(line, M + 42 + 36 * (1 - shown), top + step * i + size * 0.9);
     ctx.restore();
   });
   ctx.restore();
 }
 
-// Three or four words at a time; the word being spoken sits on red.
+// Three or four words at a time; the word being spoken turns yellow.
 function caption(ctx, chunks, t) {
   const chunk = chunks.findLast((c) => c.from <= t);
   if (!chunk) return;
@@ -154,16 +152,15 @@ function caption(ctx, chunks, t) {
   let x = 520 - (widths.reduce((a, b) => a + b, 0) + gap() * (widths.length - 1)) / 2;
   const y = 1345;
   chunk.words.forEach(({ w, from, to }, i) => {
-    if (t >= from && (t < to || i === chunk.words.length - 1)) {
-      ctx.fillStyle = HOT;
-      ctx.beginPath();
-      ctx.roundRect(x - 14, y - size * 0.92, widths[i] + 28, size * 1.26, 10);
-      ctx.fill();
-    }
+    const spoken = t >= from && (t < to || i === chunk.words.length - 1);
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.75)';
     ctx.shadowBlur = 16;
-    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = 8;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(w, x, y);
+    ctx.fillStyle = spoken ? HOT : '#fff';
     ctx.fillText(w, x, y);
     ctx.restore();
     x += widths[i] + gap();

@@ -24,7 +24,7 @@ const W = 1080;
 const H = 1350;
 const M = 72;
 export const INK = '#0c0d10';
-export const HOT = '#d9002b';
+export const HOT = '#ffd21f';
 const SEA = '#16181d';
 const LAND = '#2b2f37';
 const LINE = '#4a505b';
@@ -83,7 +83,7 @@ function drawMap(w, h, cy, { country, state, usa }) {
   };
   draw(geoGraticule10(), null, '#21242b', 1.5);
   for (const c of countries) if (c !== country) draw(c, LAND, LINE, 1.5);
-  if (usa) for (const s of states) draw(s, state ? LAND : HOT, state ? LINE : '#ff5c78', 1.5);
+  if (usa) for (const s of states) draw(s, state ? LAND : HOT, state ? LINE : '#b8930a', 1.5);
   if (country) {
     if (state || !usa) draw(country, HOT, HOT, 3);
     if (geoArea(country) < 0.0004) {
@@ -111,11 +111,11 @@ export function chip(ctx, text, x, y, size) {
   const w = ctx.measureText(text).width + size;
   ctx.fillStyle = HOT;
   ctx.fillRect(x, y, w, size * 1.5);
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = INK;
   ctx.fillText(text, x + size / 2, y + size * 1.1);
 }
 
-// The Page's name as a small mark: the number in a red box, the rest in white beside it.
+// The Page's name as a small mark: the number in a yellow box, the rest in white beside it.
 export function mark(ctx, brand, x, y, size) {
   const [first, ...rest] = brand.split(' ');
   ctx.save();
@@ -125,8 +125,9 @@ export function mark(ctx, brand, x, y, size) {
   const box = ctx.measureText(first).width + size * 0.5;
   ctx.fillStyle = HOT;
   ctx.fillRect(x, y, box, size * 1.3);
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = INK;
   ctx.fillText(first, x + size * 0.25, y + size);
+  ctx.fillStyle = '#fff';
   ctx.shadowColor = 'rgba(0,0,0,0.6)';
   ctx.shadowBlur = size * 0.35;
   ctx.fillText(rest.join(' '), x + box + size * 0.28, y + size);
@@ -138,7 +139,7 @@ async function photoCard(canvas, ctx, { headline, story, brand, page, photo, cou
   const img = await loadImage(photo.bytes);
   const k = Math.max(W / img.width, H / img.height) * (photo.zoom ?? 1);
   ctx.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
-  const head = fit(ctx, headline, W - M * 2, 4, 92);
+  const head = fit(ctx, headline, W - M * 2 - 34, 4, 92);
   const top = H - 112 - head.size * 1.04 * head.lines.length;
   fade(ctx, W, top - 260, H);
   ctx.textBaseline = 'alphabetic';
@@ -146,9 +147,11 @@ async function photoCard(canvas, ctx, { headline, story, brand, page, photo, cou
 
   const label = story.label ? story.label : home && !state ? TOPIC_LABELS[story.topic] ?? displayName(home) : country ? displayName(country) : LABELS[story.lead.group] ?? 'World';
   chip(ctx, label, M, top - 74, 34);
+  ctx.fillStyle = HOT;
+  ctx.fillRect(M, top + 6, 10, head.size * 1.04 * head.lines.length - 6);
   ctx.font = `${head.size}px ${HEAD}`;
   ctx.fillStyle = '#fff';
-  head.lines.forEach((line, i) => ctx.fillText(line, M, top + head.size * 1.04 * (i + 0.86)));
+  head.lines.forEach((line, i) => ctx.fillText(line, M + 34, top + head.size * 1.04 * (i + 0.86)));
 
   ctx.font = `28px ${BODY}`;
   const date = new Date(story.lead.time).toLocaleDateString(usa ? 'en-US' : 'en-GB', { month: 'short', day: 'numeric', timeZone: page.timezone ?? 'UTC' });
@@ -186,12 +189,18 @@ export async function renderCard({ headline, story, brand, page = {}, photo = nu
   ctx.fillRect(0, panelTop, W, H - panelTop);
   ctx.textBaseline = 'alphabetic';
 
+  const g = ctx.createLinearGradient(0, 0, 0, 260);
+  g.addColorStop(0, 'rgba(12,13,16,0.95)');
+  g.addColorStop(0.5, 'rgba(12,13,16,0.85)');
+  g.addColorStop(1, 'rgba(12,13,16,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, 260);
   mark(ctx, brand, M, 60, 46);
 
   const label = TOPIC_LABELS[story.topic] ?? LABELS[story.lead.group] ?? 'World';
   const place = home && !state ? TOPIC_LABELS[story.topic] ?? displayName(home) : country ? displayName(country) : label;
   ctx.font = `34px ${BODY}`;
-  ctx.fillStyle = '#ff5c78';
+  ctx.fillStyle = HOT;
   ctx.fillText(place, M, panelTop + 82);
 
   ctx.font = `${head.size}px ${HEAD}`;
