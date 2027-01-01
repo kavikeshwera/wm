@@ -147,7 +147,7 @@ const PICK = { type: 'OBJECT', properties: { picks: { type: 'ARRAY', items: { ty
 async function choose(candidates, headline, { key, models, country, kind = 'photo', person }) {
   const parts = [{ text: `${kind === 'video' ? 'These are still frames of video clips. ' : ''}Choose file ${kind}s for this news headline: ${JSON.stringify(headline)}
 Reply with the numbers of up to 3 good photos in picks, best first, or an empty list if none is good. In exact, list those of your picks that show the very place, team, agency, company, product or event named in the headline, not just something of its kind. Good means: clearly about the subject, sharp, modern, attractive on a phone.
-${person ? `The photo must be a clear, respectful picture of ${person}, and the title given with it must say so. Reject group photos where it is unclear who is who, old or unflattering pictures, and photos with other people in focus. Reject any photo that` : 'Reject any photo that has a recognizable person as its subject,'} shows injury, death or a weapon pointed at people, has a watermark or large text,
+${person ? `The photo must be a clear, respectful picture of ${person}, and the title given with it must say so. Reject group photos where it is unclear who is who, old or unflattering pictures, and photos with other people in focus. Reject any photo that` : 'Reject any photo that has a recognizable person as its subject,'} shows injury, death or a weapon pointed at people, has a watermark or large text, is black and white,
 is a map, chart, logo, scan, screenshot, illustration or computer-generated picture, shows a different kind of ship, aircraft, vehicle or building than the one in the story, or could make readers believe something false about the story.
 Every picture is labelled as a file photo, so a real picture of the same place, stadium, building, agency, company or product is good even when it does not show the event itself or its weather. Prefer such real, specific pictures (titles starting with File:) over generic stock.
 Never let a similar event or place stand in for the real one: for a flood, fire, crash, storm, explosion, protest or game, reject pictures of any other flood, fire, crash, storm, explosion, protest or game, wherever it was. Show the actual place, team, agency or company instead. In military stories, troops and equipment must belong to a country the story is about.
@@ -205,6 +205,7 @@ export async function findPhotos(queries, headline, { key, models, country, peop
     const pool = new Map();
     if (real.length) log(`Archive searches: ${real.join(' | ')}`);
     for (const q of real.slice(0, 3)) {
+      try { (await pixabay(q, pixabayKey)).filter((p) => usable(p, used) && rightTime(p, headline)).slice(0, 3).forEach((p) => pool.set(p.page, p)); } catch (err) { log(`Photo search problem: ${err.message}`); }
       for (const licence of ['unrestricted', 'attribution']) {
         try { (await commons(q, licence)).filter((p) => !p.person && usable(p, used) && rightTime(p, headline)).slice(0, 2).forEach((p) => pool.set(p.page, p)); } catch (err) { log(`Photo search problem: ${err.message}`); }
       }
@@ -217,7 +218,7 @@ export async function findPhotos(queries, headline, { key, models, country, peop
       for (const r of results) if (r.status === 'fulfilled') r.value.filter((p) => !p.person && usable(p, used) && rightTime(p, headline)).slice(0, 3).forEach((p) => pool.set(p.page, p));
     }
     const shortlist = [];
-    for (const p of [...pool.values()].slice(0, 14)) {
+    for (const p of [...pool.values()].slice(0, 16)) {
       try {
         const res = await get(p.small ?? p.image);
         shortlist.push({ ...p, type: res.headers.get('content-type')?.split(';')[0] ?? 'image/jpeg', bytes: Buffer.from(await res.arrayBuffer()) });
@@ -249,7 +250,7 @@ export async function findClips(queries, headline, { key, models, country, real:
   if (!key || !pixabayKey || !queries?.length) return [];
   try {
     const pool = new Map();
-    for (const q of queries.slice(0, 3)) {
+    for (const q of [...named.slice(0, 2), ...queries.slice(0, 2)]) {
       const url = new URL('https://pixabay.com/api/videos/');
       url.search = new URLSearchParams({ key: pixabayKey, q: q.slice(0, 100), video_type: 'film', safesearch: 'true', per_page: '12' });
       let hits = [];
