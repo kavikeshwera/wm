@@ -149,6 +149,12 @@ async function runPage(page, creds, asked) {
 }
 
 await mkdir(stateDir, { recursive: true });
+const { showsWrongYear } = await import('./photos.mjs');
+const g = { key: process.env.GEMINI_API_KEY, models: config.gemini_models };
+for (const f of ['t2022', 'new-year-2027']) log(`${f}: ${await showsWrongYear([await readFile(new URL(`../requests/${f}.jpg`, import.meta.url))], 'Cities celebrate the arrival of 2027', g)}`);
+await writeFile(join(stateDir, 'last-run.txt'), lines.join('\n'));
+process.exit(0);
+await mkdir(stateDir, { recursive: true });
 let failed = false;
 try {
   const credentials = readCredentials();
