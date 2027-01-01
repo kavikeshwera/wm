@@ -1,3 +1,4 @@
+import { isDated, rightTime, wrongYear } from '../src/photos.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanText, parseFeed } from '../src/feeds.mjs';
@@ -123,4 +124,18 @@ test('trends: matches full search terms and listed reports, not single vague wor
   assert.equal(trendFor(words('Storm could postpone Rose Parade in Pasadena'), trends), 'rose parade');
   assert.equal(trendFor(words('Texas teacher wins lottery'), trends), null);
   assert.equal(trendFor(words('Grid operator in Texas warns blackouts possible'), trends), 'texas');
+});
+
+test('photos: an old year never illustrates this year', () => {
+  assert.equal(wrongYear('Times Square New Year 2022', 'Cities celebrate the arrival of 2027', 2027), true);
+  assert.equal(wrongYear('NYE2022 fireworks', 'Storm hits Texas', 2027), true);
+  assert.equal(wrongYear('Happy 2027', 'Cities celebrate', 2027), false);
+  assert.equal(wrongYear('IMG_1202245 bridge', 'Bridge reopens', 2027), false);
+  assert.equal(wrongYear('1969 moon landing', 'NASA marks the 1969 landing', 2027), false);
+  assert.equal(isDated('Rose Parade postponed by storm'), true);
+  const cities = 'Cities celebrate the arrival of 2027';
+  assert.equal(rightTime({ title: 'fireworks', year: null, via: 'Flickr' }, cities), false);
+  assert.equal(rightTime({ title: 'fireworks', year: 2022, via: 'Wikimedia Commons' }, cities), false);
+  assert.equal(rightTime({ title: 'fireworks, night', year: null, via: 'Pixabay' }, cities), true);
+  assert.equal(rightTime({ title: 'guitar', year: 2015, via: 'Wikimedia Commons' }, 'Musician dies at 73'), true);
 });
