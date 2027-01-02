@@ -344,6 +344,8 @@ async function main() {
     const { story } = next;
     const post = next.post ?? await writePost(story, page, gemini);
     if (!post?.ai) continue;
+    // One Reel, one story per person: otherwise the same face and subject come twice.
+    if (post.people.some((p) => scenes.some((s) => s.post.people.includes(p)))) continue;
     const want = 2;
     const options = { ...gemini, country: story.abroad ? null : page.country, real: post.realSearches, pixabay: process.env.PIXABAY_API_KEY, used };
     const found = next.found ?? await findClips(post.photoSearches, post.headline, { ...options, count: want, frames: clipFrames, dvids: process.env.DVIDS_API_KEY, record: recordStream });

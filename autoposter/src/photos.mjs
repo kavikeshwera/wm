@@ -129,8 +129,12 @@ export const isDated = (headline) => yearsIn(headline).length > 0
   || /\b(new year|christmas|thanksgiving|halloween|independence day|fourth of july|4th of july|parade|countdown|super bowl|world series|olympic\w*|election day|inauguration|black friday|anniversary|festival|marathon|awards?|oscars?|grammys?|emmys?)\b/i.test(headline);
 // For a yearly event, a photo known to be older, or from an album whose date we cannot see, is out.
 export const rightTime = (p, headline) => !wrongYear(p.title, headline)
+  && !(p.via && PROMO.test(p.title.replace(/[_-]/g, ' ')))
   && !oldDisaster(p, headline)
   && (!isDated(headline) || (p.year ? p.year >= yearNow() : p.via === 'Pixabay'));
+
+// A neutral news page does not run anybody's promotion.
+const PROMO = /\b(is back|maga|campaign (ad|video|rally)|promise[sd]? (made|kept)|make america|rally|trailer|promo|advert\w*|recruit\w*|weekly address|greatest hits)\b/i;
 
 // Archives hold past disasters. In a story about a new one they would pass for it, so they are left out by title.
 const DISASTER = /\b(flood\w*|storms?|wildfires?|blaze|fires?(?! (truck|engine|department|station|dept))|crash\w*|explo\w*|blast|riots?|protest\w*|tornado\w*|hurricane\w*|earthquakes?|derail\w*|wreck\w*|damage\w*|aftermath|collaps\w*|landslides?|avalanches?|snowstorm|blizzards?)\b/i;
@@ -173,7 +177,7 @@ const PICK = { type: 'OBJECT', properties: { picks: { type: 'ARRAY', items: { ty
 async function choose(candidates, headline, { key, models, country, kind = 'photo', person }) {
   const parts = [{ text: `${kind === 'video' ? 'These are still frames of video clips. ' : ''}Choose file ${kind}s for this news headline: ${JSON.stringify(headline)}
 Reply with the numbers of up to 3 good photos in picks, best first, or an empty list if none is good. In exact, list those of your picks that show the very place, team, agency, company, product or event named in the headline, not just something of its kind. Good means: clearly about the subject, sharp, modern, attractive on a phone.
-${person ? `The photo must be a clear, respectful picture of ${person}, and the title given with it must say so. Reject group photos where it is unclear who is who, old or unflattering pictures, and photos with other people in focus. Reject any photo that` : 'Reject any photo that has a recognizable person as its subject,'} shows injury, death or a weapon pointed at people, has a watermark or large text, is a screenshot, infographic, document or logo, is black and white,
+${person ? `The photo must be a clear, respectful picture of ${person}, and the title given with it must say so. Reject group photos where it is unclear who is who, old or unflattering pictures, and photos with other people in focus. Reject any photo that` : 'Reject any photo that has a recognizable person as its subject,'} shows injury, death or a weapon pointed at people, has a watermark or large text, is a screenshot, infographic, document or logo, is a campaign, party or government promotion video or ad, is black and white,
 is a map, chart, logo, scan, screenshot, illustration or computer-generated picture, shows a different kind of ship, aircraft, vehicle or building than the one in the story, or could make readers believe something false about the story.
 Every picture is labelled as a file photo, so a real picture of the same place, stadium, building, agency, company or product is good even when it does not show the event itself or its weather. Prefer such real, specific pictures (titles starting with File:) over generic stock.
 Never let a similar event or place stand in for the real one: for a flood, fire, crash, storm, explosion, protest or game, reject pictures of any other flood, fire, crash, storm, explosion, protest or game, wherever it was. Show the actual place, team, agency or company instead. In military stories, troops and equipment must belong to a country the story is about.

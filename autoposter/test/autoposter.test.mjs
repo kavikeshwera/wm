@@ -194,3 +194,9 @@ test('photos: an archive disaster never stands in for a new one', () => {
   assert.equal(oldDisaster({ title: 'File:FDNY fire truck.jpg', via: 'Wikimedia Commons' }, 'Explosion in New York injures 8'), false);
   assert.equal(oldDisaster({ title: 'File:1906 fire.jpg', via: 'Wikimedia Commons' }, 'Google raises prices'), false);
 });
+
+test('photos: no promotion videos', () => {
+  const via = 'Wikimedia Commons';
+  assert.equal(rightTime({ title: 'File:America is BACK. 🇺🇸.webm', via }, 'Trump speaks on Iran'), false);
+  assert.equal(rightTime({ title: 'File:White House north lawn.webm', via }, 'Trump speaks on Iran'), true);
+});
