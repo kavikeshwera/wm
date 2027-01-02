@@ -68,6 +68,16 @@ export async function clipFrames(bytes) {
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
+// DVIDS offers streams instead of files; the first seconds after any title card are enough.
+async function recordStream(url) {
+  const dir = await mkdtemp(join(tmpdir(), 'stream-'));
+  try {
+    const file = join(dir, 'clip.mp4');
+    try { execFileSync('ffmpeg', ['-v', 'error', '-ss', '4', '-i', url, '-t', '20', '-an', '-c', 'copy', file], { timeout: 90_000, stdio: 'pipe' }); } catch { throw new Error('the stream could not be read'); }
+    return await readFile(file);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+}
+
 // Plays a clip into its own canvas, one frame per call, so it can be drawn like a photo. Short clips loop.
 export function openClip(file) {
   const canvas = createCanvas(W, H);
@@ -336,7 +346,7 @@ async function main() {
     if (!post?.ai) continue;
     const want = 2;
     const options = { ...gemini, country: story.abroad ? null : page.country, real: post.realSearches, pixabay: process.env.PIXABAY_API_KEY, used };
-    const found = next.found ?? await findClips(post.photoSearches, post.headline, { ...options, count: want, frames: clipFrames });
+    const found = next.found ?? await findClips(post.photoSearches, post.headline, { ...options, count: want, frames: clipFrames, dvids: process.env.DVIDS_API_KEY, record: recordStream });
     // The person the story is about comes first; stock photos only fill what is missing.
     if (!next.found && post.people.length) {
       const photos = await findPhotos(post.photoSearches, post.headline, { ...options, people: post.people, count: found.length ? 1 : want });
@@ -404,7 +414,8 @@ async function main() {
   if (code) throw new Error(`ffmpeg failed (${code})`);
   execFileSync('mv', [`${out}/tmp.mp4`, `${out}/reel.mp4`]);
   const pictures = `Pictures: ${scenes.flatMap((s) => s.media).map((m) => `${m.credit} ${m.page}`).join('; ')}`;
-  const made = 'Script written with AI from the reports above. Computer voice.';
+  const military = scenes.some((s) => s.media.some((m) => m.page.includes('dvidshub.net'))) ? ' The appearance of U.S. Department of Defense visual information does not imply or constitute DoD endorsement.' : '';
+  const made = 'Script written with AI from the reports above. Computer voice.' + military;
   const [one] = scenes;
   const caption = roundup
     ? `US news in under a minute, ${date}.\n\n${scenes.map((s, i) => `${i + 1}. ${s.headline}\n${s.source}: ${s.url}`).join('\n\n')}\n\n${pictures}\n\n${made}\n\n#USNews`

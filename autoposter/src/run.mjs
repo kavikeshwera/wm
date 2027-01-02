@@ -43,7 +43,7 @@ async function requestedPost(name) {
     if (!res.ok) throw new Error(`The photo could not be downloaded: HTTP ${res.status}`);
     photo = { label: 'Image', ...r.photo, bytes: Buffer.from(await res.arrayBuffer()) };
   } else {
-    [photo] = await findPhotos(r.photo_searches ?? [], r.photo_subject ?? r.headline, { key: process.env.GEMINI_API_KEY, models: config.gemini_models, pixabay: process.env.PIXABAY_API_KEY, log });
+    [photo] = await findPhotos(r.photo_searches ?? [], r.photo_subject ?? r.headline, { people: r.people, real: r.real_searches, key: process.env.GEMINI_API_KEY, models: config.gemini_models, pixabay: process.env.PIXABAY_API_KEY, log });
   }
   return {
     pageId: r.page,

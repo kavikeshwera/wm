@@ -15,10 +15,11 @@ const plain = (html) => String(html ?? '').replace(/<[^>]*>/g, ' ').replace(/&[a
 export const licenceOk = (name) => /^(cc0\b.*|public domain|pdm?( .*)?|cc by \d\.\d( [a-z-]+)?|pixabay licence)$/i.test(name.trim());
 
 // `licence` is a Commons search filter: "unrestricted" is public domain and CC0, "attribution" is CC BY.
-async function commons(query, licence) {
+async function commons(query, licence, titles) {
   const url = new URL('https://commons.wikimedia.org/w/api.php');
   url.search = new URLSearchParams({
-    action: 'query', format: 'json', generator: 'search', gsrnamespace: '6', gsrlimit: '20', gsrsearch: `${query} filetype:bitmap fileres:>1000 haslicense:${licence}`,
+    action: 'query', format: 'json',
+    ...(titles ? { titles } : { generator: 'search', gsrnamespace: '6', gsrlimit: '20', gsrsearch: `${query} filetype:bitmap fileres:>1000 haslicense:${licence}` }),
     prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: '1600',
   });
   const body = await (await get(url)).json();
@@ -33,6 +34,17 @@ async function commons(query, licence) {
       via: 'Wikimedia Commons',
     };
   });
+}
+
+// The picture at the top of a person's Wikipedia page: surely the right person, and for US officials usually the
+// public domain official portrait. Only the file's own licence decides whether it may be used.
+async function leadPhoto(name) {
+  const url = new URL('https://en.wikipedia.org/w/api.php');
+  url.search = new URLSearchParams({ action: 'query', format: 'json', redirects: '1', prop: 'pageimages|pageprops', piprop: 'name', ppprop: 'disambiguation', titles: name });
+  const [page] = Object.values((await (await get(url)).json()).query?.pages ?? {});
+  if (!page?.pageimage || page.pageprops) return null;
+  const [photo] = await commons(null, null, `File:${page.pageimage}`);
+  return photo ? { ...photo, title: `Portrait of ${name} from Wikipedia (${photo.title})`, person: true } : null;
 }
 
 // Real video from Wikimedia Commons: much of it is public domain footage by NASA, NOAA, the military and other US agencies.
@@ -52,6 +64,17 @@ async function commonsVideo(query, licence) {
       year: Number(/\b(19|20)\d\d\b/.exec(plain(m.DateTimeOriginal?.value))?.[0]) || null, via: 'Wikimedia Commons',
     };
   }).filter((c) => c.url && c.small && c.duration >= 4 && c.duration <= 240 && licenceOk(c.licence) && !(/^cc by/i.test(c.licence) && !c.author) && (!c.year || c.year >= 2012));
+}
+
+// Real footage by the US military's public media service (dvidshub.net): public domain. Optional, needs a free DVIDS_API_KEY.
+async function dvidsVideo(query, key) {
+  const url = new URL('https://api.dvidshub.net/search');
+  url.search = new URLSearchParams({ q: query, 'type[]': 'video', max_results: '6', sort: 'date', sortdir: 'desc', api_key: key });
+  const { results = [] } = await (await get(url)).json();
+  return results.filter((v) => v.hls_url && v.thumbnail && (v.duration ?? 60) >= 4 && Date.now() - Date.parse(v.date_published) < 3 * 365 * 86_400_000).map((v) => ({
+    hls: v.hls_url, small: String(v.thumbnail).replace(/\/\d+x\d+_q\d+\.jpg$/, '/1000w_q95.jpg'), fallback: v.thumbnail, page: v.url, title: `File: ${v.title ?? ''}. ${String(v.short_description ?? '').slice(0, 200)}`,
+    licence: 'Public domain', author: `${v.branch ?? 'US military'} video`, year: new Date(v.date_published).getFullYear(), via: 'DVIDS',
+  }));
 }
 
 // Openverse limits visitors by address and GitHub's servers share theirs, so it is a bonus source: one refusal ends it for the run.
@@ -83,7 +106,10 @@ async function pixabay(query, key) {
   }));
 }
 
+const NOT_A_PHOTO = /\b(website|web site|screenshot|infographic|poster|logo|seal|figure|fig|chart|diagram|graph|map|leaflet|flyer|brochure|slide|cover|stamp|painting|drawing|cartoon|statue)\b/i;
+
 export function usable(p, used) {
+  if (p.via === 'Wikimedia Commons' && NOT_A_PHOTO.test(p.title.replace(/[_-]/g, ' '))) return false;
   if (!p.image || !p.jpeg || p.restricted || used.has(p.page) || !licenceOk(p.licence)) return false;
   if (p.width < 1000 || p.height < 650 || p.width / p.height < 0.7 || p.width / p.height > 2.4) return false;
   if (/^cc by/i.test(p.licence) && !p.author) return false; // CC BY needs a name to credit.
@@ -147,7 +173,7 @@ const PICK = { type: 'OBJECT', properties: { picks: { type: 'ARRAY', items: { ty
 async function choose(candidates, headline, { key, models, country, kind = 'photo', person }) {
   const parts = [{ text: `${kind === 'video' ? 'These are still frames of video clips. ' : ''}Choose file ${kind}s for this news headline: ${JSON.stringify(headline)}
 Reply with the numbers of up to 3 good photos in picks, best first, or an empty list if none is good. In exact, list those of your picks that show the very place, team, agency, company, product or event named in the headline, not just something of its kind. Good means: clearly about the subject, sharp, modern, attractive on a phone.
-${person ? `The photo must be a clear, respectful picture of ${person}, and the title given with it must say so. Reject group photos where it is unclear who is who, old or unflattering pictures, and photos with other people in focus. Reject any photo that` : 'Reject any photo that has a recognizable person as its subject,'} shows injury, death or a weapon pointed at people, has a watermark or large text, is black and white,
+${person ? `The photo must be a clear, respectful picture of ${person}, and the title given with it must say so. Reject group photos where it is unclear who is who, old or unflattering pictures, and photos with other people in focus. Reject any photo that` : 'Reject any photo that has a recognizable person as its subject,'} shows injury, death or a weapon pointed at people, has a watermark or large text, is a screenshot, infographic, document or logo, is black and white,
 is a map, chart, logo, scan, screenshot, illustration or computer-generated picture, shows a different kind of ship, aircraft, vehicle or building than the one in the story, or could make readers believe something false about the story.
 Every picture is labelled as a file photo, so a real picture of the same place, stadium, building, agency, company or product is good even when it does not show the event itself or its weather. Prefer such real, specific pictures (titles starting with File:) over generic stock.
 Never let a similar event or place stand in for the real one: for a flood, fire, crash, storm, explosion, protest or game, reject pictures of any other flood, fire, crash, storm, explosion, protest or game, wherever it was. Show the actual place, team, agency or company instead. In military stories, troops and equipment must belong to a country the story is about.
@@ -168,18 +194,29 @@ async function findPerson(name, headline, { key, models, used, log }) {
   const words = name.toLowerCase().normalize('NFKD').replace(/[^a-z\s-]/g, '').split(/\s+/).filter((w) => w.length > 1);
   if (words.length < 2) return null;
   const pool = [];
+  const none = new Set(); // A portrait may come back: the same person is often in the news for days.
+  let seen = 0;
+  try {
+    const lead = await leadPhoto(name);
+    if (lead) seen++;
+    if (lead && usable(lead, none)) pool.push(lead);
+    else if (lead) log(`Wikipedia photo of ${name} not usable: ${lead.licence}, ${lead.width}x${lead.height}`);
+  } catch (err) { log(`Wikipedia did not answer: ${err.message}`); }
   for (const licence of ['unrestricted', 'attribution']) {
-    const found = await commons(`"${name}"`, licence);
-    pool.push(...found.filter((p) => {
-      const title = p.title.toLowerCase().normalize('NFKD');
-      return title.includes(words[0]) && title.includes(words.at(-1)) && usable(p, used) && (!p.year || p.year >= yearNow() - 8) && !wrongYear(p.title.replace(/\b20\d\d\b/g, ''), headline);
-    }).slice(0, 5));
+    try {
+      const found = await commons(`intitle:"${name}"`, licence);
+      seen += found.length;
+      pool.push(...found.filter((p) => {
+        const title = p.title.toLowerCase().normalize('NFKD');
+        return title.includes(words[0]) && title.includes(words.at(-1)) && usable(p, none) && (!p.year || p.year >= yearNow() - 8);
+      }).sort((a, b) => Number(used.has(a.page)) - Number(used.has(b.page)) || (b.year ?? 0) - (a.year ?? 0)).slice(0, 4));
+    } catch (err) { log(`Commons did not answer: ${err.message}`); }
   }
   const shortlist = [];
   for (const p of pool) {
     try { shortlist.push({ ...p, type: 'image/jpeg', bytes: Buffer.from(await (await get(p.small ?? p.image)).arrayBuffer()) }); } catch { /* skip */ }
   }
-  if (!shortlist.length) { log(`No free photo of ${name}`); return null; }
+  if (!shortlist.length) { log(`No free photo of ${name} (${seen} seen)`); return null; }
   const { picks, reason } = await choose(shortlist, headline, { key, models, person: name });
   for (const c of picks.map((n) => shortlist[n - 1]).filter(Boolean)) {
     const bytes = Buffer.from(await (await get(c.image)).arrayBuffer());
@@ -246,7 +283,7 @@ export async function findPhotos(queries, headline, { key, models, country, peop
 }
 
 // Moving pictures for Reels: real footage from Wikimedia Commons first, then Pixabay. Returns { bytes, credit, page } like findPhotos.
-export async function findClips(queries, headline, { key, models, country, real: named = [], pixabay: pixabayKey, count = 2, used = new Set(), frames, log = console.log }) {
+export async function findClips(queries, headline, { key, models, country, real: named = [], pixabay: pixabayKey, count = 2, used = new Set(), frames, dvids, record, log = console.log }) {
   if (!key || !pixabayKey || !queries?.length) return [];
   try {
     const pool = new Map();
@@ -270,9 +307,17 @@ export async function findClips(queries, headline, { key, models, country, real:
         } catch (err) { log(`Commons video search problem: ${err.message}`); }
       }
     }
+    if (dvids && record) {
+      for (const q of named.slice(0, 3)) {
+        try { (await dvidsVideo(q, dvids)).filter((c) => !used.has(c.page) && rightTime(c, headline)).slice(0, 2).forEach((c) => real.set(c.page, c)); } catch (err) { log(`DVIDS search problem: ${err.message.split(dvids).join('***')}`); }
+      }
+    }
     const shortlist = [];
-    for (const c of [...[...real.values()].slice(0, 5), ...[...pool.values()].slice(0, 9)]) {
-      try { shortlist.push({ ...c, type: 'image/jpeg', bytes: Buffer.from(await (await get(c.small)).arrayBuffer()) }); } catch { /* skip */ }
+    for (const c of [...[...real.values()].slice(0, 7), ...[...pool.values()].slice(0, 9)]) {
+      try {
+        const still = await get(c.small).catch((err) => { if (c.fallback) return get(c.fallback); throw err; });
+        shortlist.push({ ...c, type: 'image/jpeg', bytes: Buffer.from(await still.arrayBuffer()) });
+      } catch { /* skip */ }
     }
     if (!shortlist.length) { log(`No video clip found for: ${queries.join(' | ')}`); return []; }
     const { picks, exact = [], reason } = await choose(shortlist, headline, { key, models, country, kind: 'video' });
@@ -283,7 +328,7 @@ export async function findClips(queries, headline, { key, models, country, real:
     for (const c of chosen) {
       if (clips.length >= count) break;
       try {
-        const bytes = Buffer.from(await (await get(c.url)).arrayBuffer());
+        const bytes = c.hls ? await record(c.hls) : Buffer.from(await (await get(c.url)).arrayBuffer());
         const problem = await showsWrongYear(frames ? await frames(bytes) : [c.bytes], headline, { key, models });
         if (problem) { log(`Clip rejected, ${problem}: ${c.page}`); continue; }
         clips.push({ video: true, bytes, credit: c.via ? creditOf(c) : `${c.author} / Pixabay`, page: c.page, real: Boolean(c.exact) });

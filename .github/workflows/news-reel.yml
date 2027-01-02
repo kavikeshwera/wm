@@ -88,6 +88,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          DVIDS_API_KEY: ${{ secrets.DVIDS_API_KEY }} # optional
           PIPER_VOICE: en_US-ljspeech-high
           PIPER_DIR: ${{ runner.temp }}/voices
         run: node src/reel.mjs 2>&1 | tee "$RUNNER_TEMP/run.txt"; exit "${PIPESTATUS[0]}"
@@ -106,6 +107,8 @@ jobs:
         run: |
           push() { # folder, branch: one rewritten commit, so videos never pile up in the repository
             cd "$1"
+            # These branches hold data, not a website: tell Vercel not to build them.
+            echo '{"git":{"deploymentEnabled":false}}' > vercel.json
             rm -rf .git && git init -q && git add -A
             git -c user.name='news-autoposter' -c user.email='actions@users.noreply.github.com' commit -qm "$2"
             for i in 1 2 3; do
