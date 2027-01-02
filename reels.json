@@ -1,0 +1,408 @@
+[
+ {
+  "time": "2026-12-26T14:38:08.990Z",
+  "id": "1813653826405396",
+  "stories": [
+   {
+    "url": "https://www.pbs.org/newshour/nation/storms-disrupt-christmas-travel-forcing-flight-cancellations-and-leaving-many-without-power",
+    "title": "Storms disrupt Christmas travel, forcing flight cancellations and leaving many without power",
+    "topic": "weather"
+   },
+   {
+    "url": "https://www.axios.com/2026/12/26/ai-worker-sentiment-agent-responsibility",
+    "title": "Workers don't want to be AI's fall guy",
+    "topic": "technology"
+   },
+   {
+    "url": "https://abcnews.com/International/us-warship-spotted-headed-cuba/story?id=139182986",
+    "title": "US warship spotted headed for Cuba",
+    "topic": "conflict"
+   }
+  ]
+ },
+ {
+  "time": "2026-12-28T00:23:40.022Z",
+  "id": "1873675487014988",
+  "stories": [
+   {
+    "url": "https://thehill.com/policy/technology/6302995-hinton-warns-ai-disaster/",
+    "title": "‘Godfather of AI’ warns AI has little incentive to ‘keep us around’",
+    "topic": "technology"
+   },
+   {
+    "url": "https://www.axios.com/2026/12/27/cancer-vaccines-2026",
+    "title": "Cancer treatments leapt forward in 2026",
+    "topic": "health"
+   },
+   {
+    "url": "https://abcnews.com/Politics/trump-sign-chip-export-control-bill-become-law/story?id=139199507",
+    "title": "Trump says he won't sign chip export control bill but will let it become law",
+    "topic": "politics"
+   }
+  ]
+ },
+ {
+  "time": "2026-12-29T02:03:02.775Z",
+  "id": "4013063468841717",
+  "stories": [
+   {
+    "url": "https://www.nbcnews.com/weather/storms/powerful-easter-threatens-60-million-floods-high-winds-east-coast-rcna616737",
+    "title": "At least 3 dead as powerful nor’easter brings floods, high winds to the East Coast",
+    "topic": "weather"
+   },
+   {
+    "url": "https://www.cbsnews.com/news/american-airlines-cuba-flights-canceled-faa-airspace-ban/",
+    "title": "American Airlines, Delta cancel Cuba flights after U.S. strikes",
+    "topic": "money"
+   },
+   {
+    "url": "https://www.cbsnews.com/news/ballerina-farm-recall-botulism-hannah-neeleman/",
+    "title": "Ballerina Farm recalls 2 food products over botulism risk",
+    "topic": "recall"
+   },
+   {
+    "url": "https://www.theverge.com/tech/1062898/springer-nature-outage-cyberattack",
+    "title": "Springer Nature’s websites have been offline for days after a cyberattack",
+    "topic": "technology"
+   }
+  ]
+ },
+ {
+  "time": "2026-12-29T22:57:10.166Z",
+  "id": "2277148913223572",
+  "stories": [
+   {
+    "url": "https://www.cbsnews.com/news/nissan-recall-kicks-sentra-rearview-camera-glitch/",
+    "title": "Nissan recalls 197,000 vehicles over rearview camera problem",
+    "topic": "recall"
+   },
+   {
+    "url": "https://www.pbs.org/newshour/nation/monster-storms-take-aim-at-california-with-huge-amounts-of-rain-and-snow-possible",
+    "title": "Monster storms take aim at California with huge amounts of rain and snow possible",
+    "topic": "weather"
+   },
+   {
+    "url": "https://www.cnbc.com/2026/12/29/google-says-attacker-stole-code-of-gemini-ai-models-in-cyber-breach.html",
+    "title": "Google says attacker stole code of Gemini AI models in cyber breach",
+    "topic": "technology"
+   }
+  ]
+ },
+ {
+  "time": "2026-12-30T23:36:36.897Z",
+  "id": "1672332014576726",
+  "stories": [
+   {
+    "url": "https://www.pbs.org/newshour/nation/blizzard-conditions-and-flooding-hit-california-while-southern-areas-prepare-for-heavy-rain",
+    "title": "Blizzard conditions and flooding hit California while southern areas prepare for heavy rain",
+    "topic": "weather"
+   },
+   {
+    "url": "https://www.cbsnews.com/news/lindsay-clancy-trial-hearing-livestreaming/",
+    "title": "Lindsay Clancy jury will not be sequestered during retrial, judge rules",
+    "topic": null
+   },
+   {
+    "url": "https://thehill.com/policy/technology/6308899-schumer-calls-ai-guardrails/",
+    "title": "Schumer calls for AI guardrails after Google data breach",
+    "topic": "technology"
+   }
+  ]
+ },
+ {
+  "time": "2027-01-01T00:35:45.958Z",
+  "id": "41144899435124543",
+  "stories": [
+   {
+    "url": "https://abcnews.com/US/wireStory/massive-winter-storm-slams-southern-california-after-bringing-139276351",
+    "title": "Massive winter storm slams Southern California after bringing blizzards to mountains",
+    "topic": "weather"
+   },
+   {
+    "url": "https://www.npr.org/2026/12/31/nx-s1-6069851/us-canada-auto-tariffs-35-percent",
+    "title": "The U.S. raises tariffs on vehicles and auto parts from Canada to 35%",
+    "topic": "money"
+   },
+   {
+    "url": "https://www.axios.com/2026/12/31/ai-hacking-cyber-emergency-states-virginia",
+    "title": "Virginia is the 5th state this month to declare a cyber emergency",
+    "topic": "technology"
+   }
+  ]
+ },
+ {
+  "time": "2027-01-01T20:03:50.565Z",
+  "id": "2750982578685930",
+  "stories": [
+   {
+    "url": "https://www.pbs.org/newshour/nation/small-truck-explosion-on-new-york-street-injures-8-fdny-says",
+    "title": "Small-truck explosion on New York street injures 8, FDNY says",
+    "topic": null,
+    "headline": "Small-truck explosion on New York street injures 8, FDNY says"
+   }
+  ],
+  "media": [
+   "https://pixabay.com/videos/id-1044/",
+   "https://pixabay.com/videos/id-272512/",
+   "https://pixabay.com/photos/pedestrians-crossing-traffic-1853552/"
+  ]
+ },
+ {
+  "time": "2027-01-01T21:44:46.226Z",
+  "id": "1962507468244771",
+  "kind": "stories",
+  "stories": [
+   {
+    "url": "https://www.cbssports.com/college-football/news/rose-bowl-2027-postponed-rainfall-texas-wake-forest-college-football-playoff/",
+    "title": "Rose Bowl postponed: Texas vs. Wake Forest CFP quarterfinal game moved to Jan. 2 as heavy rainfall floods area",
+    "topic": "sports",
+    "headline": "Rose Bowl postponed due to severe weather and flooding"
+   },
+   {
+    "url": "https://www.theverge.com/tech/1063999/google-pixel-11-price-hike",
+    "title": "Google raises Pixel 11 prices by up to $350",
+    "topic": "money",
+    "headline": "Google raises prices for its Pixel 11 lineup"
+   },
+   {
+    "url": "https://www.axios.com/2027/01/01/scoop-eisenkot-call-iran-strikes",
+    "title": "Scoop: Trump, Eisenkot speak ahead of New Year's Day U.S. meeting on Iran",
+    "topic": "politics",
+    "headline": "Trump and Eisenkot discuss Iran ahead of U.S. meeting"
+   }
+  ],
+  "media": [
+   "https://pixabay.com/photos/stadium-bleachers-spectator-turf-1054511/",
+   "https://pixabay.com/photos/stadium-bleachers-spectator-turf-1054500/",
+   "https://pixabay.com/videos/id-155163/",
+   "https://pixabay.com/photos/google-plex-california-logo-office-959059/",
+   "https://pixabay.com/photos/washington-dc-c-city-cities-urban-1624419/"
+  ]
+ },
+ {
+  "time": "2027-01-01T23:41:57.461Z",
+  "id": "1950359486128543",
+  "kind": "roundup",
+  "stories": [
+   {
+    "url": "https://www.pbs.org/newshour/nation/rose-bowl-postponed-until-saturday-due-to-southern-california-storms-and-flooding",
+    "title": "Rose Bowl postponed until Saturday due to Southern California storms and flooding",
+    "topic": "sports",
+    "headline": "Rose Bowl postponed due to Southern California storms"
+   },
+   {
+    "url": "https://www.axios.com/2027/01/01/trump-iran-war-new-strikes",
+    "title": "Trump threatens Iran obliteration as war reignites",
+    "topic": "conflict",
+    "headline": "U.S. strikes Iran in New Year's Day attack"
+   },
+   {
+    "url": "https://thehill.com/homenews/state-watch/6311735-newsom-commutes-death-sentences/",
+    "title": "Newsom to commute 167 death sentences after California Supreme Court rejects clemency request",
+    "topic": "politics",
+    "headline": "California Supreme Court rejects Newsom death row commutation request"
+   }
+  ],
+  "media": [
+   "https://pixabay.com/photos/pasadena-california-rose-bowl-771931/",
+   "https://pixabay.com/photos/mountains-ridge-peak-valley-rock-10579911/",
+   "https://pixabay.com/videos/id-70970/",
+   "https://pixabay.com/photos/plane-jet-airplane-aircraft-9660343/",
+   "https://pixabay.com/videos/id-198901/"
+  ]
+ },
+ {
+  "time": "2027-01-02T01:36:36.271Z",
+  "id": "1941397190373519",
+  "kind": "stories",
+  "stories": [
+   {
+    "url": "https://thehill.com/policy/healthcare/6309783-us-measles-cases-rising-adults-vaccination/",
+    "title": "Should adults get measles vaccine? Experts say yes for some amid outbreaks",
+    "topic": "health",
+    "headline": "CDC recommends measles vaccine for certain adults amid rising cases"
+   },
+   {
+    "url": "https://www.npr.org/2027/01/01/nx-s1-6099077/us-israel-strike-iran",
+    "title": "The U.S. and Israel have launched new strikes against Iran",
+    "topic": null,
+    "headline": "U.S. and Israel launch new military strikes against Iran"
+   },
+   {
+    "url": "https://www.cbsnews.com/news/ai-cyberattacks-cyber-winter-security-experts-warn/",
+    "title": "\"Cyber winter\" is here, experts warn, as AI attacks surge worldwide",
+    "topic": "technology",
+    "headline": "Cybersecurity experts report rise in AI-driven hacking"
+   }
+  ],
+  "media": [
+   "https://pixabay.com/videos/id-67764/",
+   "https://commons.wikimedia.org/wiki/File:Figure_2-_Centers_for_Disease_Control_and_Prevention_(CDC)_Know-_BRCA_Website_(30095307673).jpg",
+   "https://pixabay.com/photos/aircraft-supersonic-fighter-flying-62829/",
+   "https://pixabay.com/photos/south-dakota-4574307/",
+   "https://pixabay.com/videos/id-377885/",
+   "https://pixabay.com/videos/id-377880/"
+  ]
+ },
+ {
+  "time": "2027-01-02T05:27:43.203Z",
+  "id": "30134260036210602",
+  "kind": "stories",
+  "stories": [
+   {
+    "url": "https://thehill.com/homenews/administration/6312502-white-house-releases-iran-documents/",
+    "title": "Read: White House declassifies intelligence documents on Iran",
+    "topic": "politics",
+    "headline": "White House declassifies intelligence documents regarding Iran"
+   },
+   {
+    "url": "https://www.cbssports.com/college-football/news/cj-carr-adversity-notre-dame-iowa-college-football-playoff/",
+    "title": "CJ Carr shakes off adversity to lead Notre Dame past Iowa in College Football Playoff",
+    "topic": "sports",
+    "headline": "Notre Dame defeats Iowa in College Football Playoff quarterfinal"
+   },
+   {
+    "url": "https://www.cnbc.com/2027/01/01/us-launches-airstrikes-against-iran.html",
+    "title": "Trump says the U.S. has launched airstrikes against Iran",
+    "topic": "conflict",
+    "headline": "U.S. and Israel launch airstrikes against Iran"
+   }
+  ],
+  "media": [
+   "https://pixabay.com/videos/id-239282/",
+   "https://pixabay.com/photos/referee-american-football-team-1488156/",
+   "https://pixabay.com/photos/football-quarterback-sport-player-67701/",
+   "https://commons.wikimedia.org/wiki/File:Pictures_of_the_Israeli_attack_on_Tehran_1_Mehr_(2).jpg"
+  ]
+ },
+ {
+  "time": "2027-01-02T07:21:35.516Z",
+  "id": "1190010190095305",
+  "kind": "stories",
+  "stories": [
+   {
+    "url": "https://www.cbsnews.com/news/fort-lauderdale-airport-jetblue-flight-emergency-landing-jan-1-2027/",
+    "title": "JetBlue plane makes emergency landing at FLL after hydraulic issue",
+    "topic": null,
+    "headline": "JetBlue flight makes emergency landing in Florida"
+   },
+   {
+    "url": "https://www.cnbc.com/2027/01/01/new-york-raise-act-ai-safety-incident-reporting.html",
+    "title": "OpenAI, Anthropic, Google, Meta and other AI companies will be regulated under New York's RAISE Act, which goes into effect Jan. 1",
+    "topic": "technology",
+    "headline": "New York's RAISE Act goes into effect for major AI labs"
+   },
+   {
+    "url": "https://www.cbssports.com/college-football/news/college-football-playoff-bracket-quarterfinal-scores-2026-27/",
+    "title": "2026 College Football Playoff bracket: Schedule for field with scores, dates, kickoff times in quarterfinals",
+    "topic": "sports",
+    "headline": "2026 College Football Playoff quarterfinal schedule announced"
+   },
+   {
+    "url": "https://www.cbsnews.com/news/cuba-says-drones-bombed-military-site-defensive/",
+    "title": "Cuba says drones at military site bombed by U.S. were defensive",
+    "topic": "conflict",
+    "headline": "Cuban military officials dispute U.S. claims about bombed facility"
+   }
+  ],
+  "media": [
+   "https://pixabay.com/photos/fort-lauderdale-coastal-area-boats-3791082/",
+   "https://pixabay.com/photos/fort-lauderdale-florida-sea-ocean-1975405/",
+   "https://pixabay.com/photos/travel-new-york-architecture-albany-6807825/",
+   "https://pixabay.com/photos/nyc-new-york-city-america-usa-city-4854718/",
+   "https://pixabay.com/photos/indianapolis-canal-ncaa-669134/",
+   "https://pixabay.com/photos/football-team-people-game-crowd-461340/",
+   "https://commons.wikimedia.org/wiki/File:Cuba_libre_(6941395159).jpg"
+  ]
+ },
+ {
+  "time": "2027-01-02T09:18:15.225Z",
+  "id": "1170214795906437",
+  "kind": "stories",
+  "stories": [
+   {
+    "url": "https://abcnews.com/US/fort-lauderdale-airport-closes-after-planes-nose-gear/story?id=139302080",
+    "title": "JetBlue flight lands with collapsed nose gear, temporarily closing airport",
+    "topic": "money",
+    "headline": "JetBlue flight makes emergency landing with nose gear issue in Florida"
+   },
+   {
+    "url": "https://www.pbs.org/newshour/show/brooks-and-capehart-on-u-s-strikes-on-cuba-and-new-attacks-on-iran",
+    "title": "Brooks and Capehart on U.S. strikes on Cuba and new attacks on Iran",
+    "topic": "conflict",
+    "headline": "U.S. launches strikes on Iran and Cuba amid political discussions"
+   },
+   {
+    "url": "https://www.pbs.org/newshour/world/britain-enacts-groundbreaking-law-to-create-a-smoke-free-generation",
+    "title": "Britain enacts groundbreaking law to create a smoke-free generation",
+    "topic": null,
+    "headline": "Britain enacts law creating a smoke-free generation"
+   }
+  ],
+  "media": [
+   "https://commons.wikimedia.org/wiki/File:Commercial_flight_B61454_SJU_to_FLL_airplane_N594JB_Airbus_A320-232.jpg",
+   "https://commons.wikimedia.org/wiki/File:Commercial_flight_B6579_DCA_to_FLL_airplane_N507JT_Airbus_A320-232.jpg",
+   "https://pixabay.com/photos/the-white-house-washington-dc-1623005/",
+   "https://pixabay.com/photos/administration-architecture-building-1846270/",
+   "https://pixabay.com/videos/id-143808/",
+   "https://pixabay.com/videos/id-287393/"
+  ]
+ },
+ {
+  "time": "2027-01-02T11:12:04.641Z",
+  "id": "1188085293597893",
+  "kind": "stories",
+  "stories": [
+   {
+    "url": "https://www.cbsnews.com/live-updates/us-airstrikes-iran-trump-tehran/",
+    "title": "U.S., Israel resume major attacks on Iran after 10 months of war",
+    "topic": "conflict",
+    "headline": "US and Israel launch major new military strikes against Iran"
+   },
+   {
+    "url": "https://www.cbsnews.com/news/connected-vehicle-security-act-china-car-ban/",
+    "title": "China vows to retaliate after U.S. bans Chinese cars until 2042",
+    "topic": null,
+    "headline": "China vows retaliation over U.S. vehicle sales ban"
+   },
+   {
+    "url": "https://www.nbcnews.com/news/us-news/michigan-circuit-court-cyber-attack-jury-trials-rcna617353",
+    "title": "Michigan’s largest circuit court disrupted by cyberattack, jury trials postponed",
+    "topic": "technology",
+    "headline": "Cyberattack disrupts Michigan circuit court and delays jury trials"
+   }
+  ],
+  "media": [
+   "https://pixabay.com/photos/f-22-f22-stealth-airforce-jet-8009103/",
+   "https://pixabay.com/photos/aircraft-fighter-jet-flying-flight-63028/",
+   "https://pixabay.com/videos/id-58580/",
+   "https://pixabay.com/videos/id-57243/",
+   "https://pixabay.com/videos/id-38716/",
+   "https://pixabay.com/photos/board-electronics-computer-453758/"
+  ]
+ },
+ {
+  "time": "2027-01-02T15:01:55.000Z",
+  "id": "1636038578281084",
+  "kind": "stories",
+  "stories": [
+   {
+    "url": "https://www.pbs.org/newshour/world/trump-cites-threat-of-chemical-weapons-and-aerosolized-fentanyl-in-justifying-new-iran-strikes",
+    "title": "Trump cites threat of chemical weapons and aerosolized fentanyl in justifying new Iran strikes",
+    "topic": "politics",
+    "headline": "US and Israel resume strikes on Iran"
+   },
+   {
+    "url": "https://www.npr.org/2027/01/02/nx-s1-6097375/estrogen-patch-estradiol-menopause-fda-shortage",
+    "title": "The FDA says estrogen patches are available. Women hunting for them beg to differ",
+    "topic": "health",
+    "headline": "Women report trouble filling estrogen patch prescriptions"
+   }
+  ],
+  "media": [
+   "https://www.rawpixel.com/image/8799672/photo-image-vintage-tree-public-domain",
+   "https://www.flickr.com/photos/126397594@N03/31746493255",
+   "https://pixabay.com/videos/id-26732/"
+  ]
+ }
+]
