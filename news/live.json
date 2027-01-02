@@ -1,0 +1,634 @@
+[
+ {
+  "time": "2026-12-31T19:34:56.886Z",
+  "url": "request:new-year-2027",
+  "title": "Happy New Year 2027",
+  "related": [],
+  "headline": "Happy New Year 2027",
+  "publishAt": "2027-01-01T05:00:00Z",
+  "postId": "122132556957423318"
+ },
+ {
+  "time": "2026-12-26T13:05:44.734Z",
+  "url": "https://www.pbs.org/newshour/nation/storms-disrupt-christmas-travel-forcing-flight-cancellations-and-leaving-many-without-power",
+  "title": "Storms disrupt Christmas travel, forcing flight cancellations and leaving many without power",
+  "related": [
+   "Winter storms disrupt Christmas travel",
+   "Flooding, power outages and flight cancellations derail Christmas plans",
+   "Flooding, power outages and flight cancellations derail Christmas plans",
+   "Flooding, power outages and flight cancellations derail Christmas plans",
+   "Flooding, power outages and flight cancellations derail Christmas plans"
+  ],
+  "group": "us",
+  "topic": "weather",
+  "headline": "Storms disrupt Christmas travel, forcing flight cancellations and leaving many without power",
+  "ai": false,
+  "postId": "1257260594136379_122131900923423318"
+ },
+ {
+  "time": "2026-12-26T14:05:14.126Z",
+  "url": "https://www.axios.com/2026/12/26/ai-worker-sentiment-agent-responsibility",
+  "title": "Workers don't want to be AI's fall guy",
+  "related": [],
+  "group": "us",
+  "topic": "technology",
+  "headline": "White-collar workers express concern over AI accountability",
+  "ai": true,
+  "photo": "https://stocksnap.io/photo/home-office-QUU0AQABSN",
+  "postId": "1257260594136379_122131907739423318"
+ },
+ {
+  "time": "2026-12-26T14:46:45.893Z",
+  "url": "https://science.nasa.gov/mission/roman-space-telescope/adopt-a-pixel/",
+  "title": "You can adopt a pixel from NASA's new Roman Space Telescope",
+  "related": [],
+  "group": "request",
+  "topic": "technology",
+  "headline": "You can adopt a pixel from NASA's new Roman Space Telescope",
+  "ai": true,
+  "postId": "1257260594136379_122131918035423318"
+ },
+ {
+  "time": "2026-12-26T18:52:56.357Z",
+  "url": "https://abcnews.com/US/wireStory/weekend-pause-violent-storms-skies-reload-early-week-139186554",
+  "title": "Weekend pause in severe weather as new storms approach",
+  "related": [
+   "Weekend pause in violent storms as skies reload for early week impact on East and West coasts",
+   "Weekend pause in violent storms as skies reload for early week impact on East and West coasts"
+  ],
+  "group": "extra",
+  "topic": "weather",
+  "headline": "Severe weather pauses over the weekend ahead of new storms",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/salmon-river-idaho-usa-high-water-5170361/",
+  "postId": "1257260594136379_122131944909423318"
+ },
+ {
+  "time": "2026-12-26T22:48:06.310Z",
+  "url": "https://www.nbcnews.com/weather/storms/post-christmas-travel-and-weather-rcna616486",
+  "title": "Nor’easter threatens post-Christmas travel as 62 million face flood alerts",
+  "related": [
+   "Nor'easter threatens East Coast travel with flooding, high winds, and mountain snow",
+   "Nor’easter Threatens Northeast with Heavy Snow, Flooding and Wind",
+   "Nor'easter threatens East Coast travel with flooding, high winds, and mountain snow"
+  ],
+  "group": "us",
+  "topic": "weather",
+  "headline": "Nor'easter threatens post-Christmas travel on the East Coast",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/driving-car-road-winter-speed-916405/",
+  "postId": "1257260594136379_122131963353423318"
+ },
+ {
+  "time": "2026-12-27T02:35:32.000Z",
+  "url": "https://www.cbsnews.com/news/lawmakers-warn-trump-cuba-military-operation/",
+  "title": "U.S. lawmakers warn Trump against military action in Cuba",
+  "related": [
+   "U.S. warship spotted near Cuba as Trump weighs military action",
+   "Sunday shows preview: lawmakers speak out as Trump weighs Cuba intervention, Congress prepares for changing leadership",
+   "Lawmakers warn Trump administration against military intervention in Cuba",
+   "Steve Bannon Warns Trump On Cuba: 'MAGA Supporters Have Seen Enough Wars'",
+   "As the U.S. military closes in, Trump says the quiet part out loud: 'Cuba doesn’t have oil'"
+  ],
+  "group": "us",
+  "topic": "conflict",
+  "headline": "U.S. lawmakers warn Trump administration against military action in Cuba",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/jet-ships-sea-flying-ocean-6234694/",
+  "postId": "1257260594136379_122131977429423318"
+ },
+ {
+  "time": "2026-12-27T16:39:11.267Z",
+  "url": "https://thehill.com/policy/technology/6302995-hinton-warns-ai-disaster/",
+  "title": "‘Godfather of AI’ warns AI has little incentive to ‘keep us around’",
+  "related": [],
+  "group": "us",
+  "topic": "technology",
+  "headline": "AI expert Geoffrey Hinton warns of potential future AI takeover",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/board-electronics-computer-453758/",
+  "postId": "1257260594136379_122132059971423318"
+ },
+ {
+  "time": "2026-12-27T21:03:42.269Z",
+  "url": "https://abcnews.com/Politics/godfather-ai-warns-world-risks-bleak-future-ai/story?id=139072111",
+  "title": "‘Godfather of AI’ warns world risks a ‘very bleak future’ if AI isn’t controlled",
+  "related": [
+   "‘A very bleak future’: Geoffrey Hinton flags AI cyberattack risks, calls for FDA-style regulation",
+   "‘Godfather of AI' warns of a ‘bleak future' and calls for FDA-style regulation",
+   "What did 'Godfather of AI' Geoffrey Hinton warn? A 'very bleak future' unless AI is brought under control"
+  ],
+  "group": "us",
+  "topic": "technology",
+  "headline": "Geoffrey Hinton warns of a bleak future if AI is not controlled",
+  "ai": true,
+  "photo": "https://www.rawpixel.com/image/6042704/photo-image-public-domain-free",
+  "postId": "1257260594136379_122132084907423318"
+ },
+ {
+  "time": "2026-12-28T01:06:42.622Z",
+  "url": "https://www.axios.com/2026/12/27/trump-china-taiwan-invasion",
+  "title": "Exclusive: Trump warns chip bill could lead to World War III",
+  "related": [
+   "Trump Warns Chinese Invasion of Taiwan ‘Inevitable’ Due to Chip Bill"
+  ],
+  "group": "us",
+  "topic": "conflict",
+  "headline": "Trump administration warns chip bill could lead to World War III",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/capitol-washington-dc-architecture-22546/",
+  "postId": "1257260594136379_122132099631423318"
+ },
+ {
+  "time": "2026-12-28T19:02:29.331Z",
+  "url": "https://abcnews.com/International/us-launches-precision-strike-cuba-trump/story?id=139204908",
+  "title": "US launches 'precision' strikes against Cuba, Trump says",
+  "related": [
+   "Trump justifies strikes on Cuba, says country's accumulation of weapons was \"surprising\"",
+   "Trump says U.S. has launched strikes on Cuba after months of rising tensions",
+   "5 takeaways on Cuba strikes as Trump says 'we're not finished'",
+   "Trump's Cuba strikes draw Republican cheers and rebukes",
+   "Trump's Cuba strikes defy voters' midterm rebuke"
+  ],
+  "group": "us",
+  "topic": "politics",
+  "headline": "United States conducts airstrikes against targets in Cuba",
+  "ai": true,
+  "postId": "1257260594136379_122132189379423318"
+ },
+ {
+  "time": "2026-12-29T18:02:09.651Z",
+  "url": "https://www.cbsnews.com/news/alphabet-gemini-code-stolen-cloud-breach/",
+  "title": "Hacker stole code from two of Google's Gemini AI models",
+  "related": [
+   "Google says attacker stole code of Gemini AI models in cyber breach",
+   "Google says attacker copied Gemini 4 Hydrogen and Carbon code",
+   "Google says hacker stole code of two Gemini AI models in data breach"
+  ],
+  "group": "us",
+  "topic": "technology",
+  "headline": "Hacker stole code for two Google Gemini AI models",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/electrical-data-center-2476782/",
+  "postId": "1257260594136379_122132311743423318"
+ },
+ {
+  "time": "2026-12-29T23:39:46.439Z",
+  "url": "https://www.cnbc.com/2026/12/28/cuba-flights-halted-after-us-attack.html",
+  "title": "American Airlines pauses Cuba flights until at least Jan. 2, following post-attack ban by FAA",
+  "related": [
+   "FAA loosens flight restrictions over Cuba following US military strikes",
+   "Airlines suspend flights to Cuba following US military strikes",
+   "American Airlines, Delta cancel Cuba flights after U.S. strikes"
+  ],
+  "group": "finance",
+  "topic": "money",
+  "headline": "Airlines suspend flights to Cuba after FAA restrictions",
+  "ai": true,
+  "photo": "https://www.flickr.com/photos/39551170@N02/52354455421",
+  "postId": "1257260594136379_122132337369423318"
+ },
+ {
+  "time": "2026-12-30T03:45:36.177Z",
+  "url": "https://abcnews.com/Business/wireStory/frontier-airlines-plane-swept-new-york-after-bomb-139246777",
+  "title": "Frontier Airlines plane swept in New York after bomb threat and no explosives found",
+  "related": [
+   "Bomb threat prompts evacuation of Frontier Airlines plane at New York airport",
+   "Frontier Airlines flight #2652 lands at LaGuardia after bomb threat"
+  ],
+  "group": "us",
+  "topic": "money",
+  "headline": "Frontier Airlines plane searched at LaGuardia after bomb threat",
+  "ai": true,
+  "postId": "1257260594136379_122132352963423318"
+ },
+ {
+  "time": "2026-12-30T11:54:08.296Z",
+  "url": "https://www.npr.org/2026/12/30/g-s1-161654/monster-storms-california",
+  "title": "Massive storm lands in California as state braces for flooding and blizzard conditions",
+  "related": [
+   "Massive storm lands in California as state braces for flooding and blizzard conditions",
+   "Flash flooding and blizzard conditions across Northern California",
+   "Massive storm lands in California as state braces for flooding and blizzard conditions",
+   "Massive storm moves into California with blizzard conditions and heavy rain likely"
+  ],
+  "group": "us",
+  "topic": "weather",
+  "headline": "Massive winter storm hits California with rain and snow",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/landscape-usa-lake-road-849572/",
+  "postId": "1257260594136379_122132397459423318"
+ },
+ {
+  "time": "2026-12-30T15:43:29.150Z",
+  "url": "https://www.newsnationnow.com/entertainment-news/harry-potter-tv-series-hbo-record-ratings/",
+  "title": "HBO's new Harry Potter series draws a record 46.8 million viewers",
+  "related": [],
+  "group": "request",
+  "topic": "entertainment",
+  "headline": "HBO's new Harry Potter series draws a record 46.8 million viewers",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/couple-dark-room-watching-together-7025933/",
+  "postId": "1257260594136379_122132418027423318"
+ },
+ {
+  "time": "2026-12-30T17:45:23.341Z",
+  "url": "https://www.nbcnews.com/tech/tech-news/meta-ai-chief-apologizes-r-word-alexandr-wang-humans-stupid-rcna617047",
+  "title": "Meta’s AI chief apologizes for using a slur and calling humans ‘stupid’",
+  "related": [
+   "Meta AI chief apologizes for using a slur at private event",
+   "Meta AI Chief Apologizes for Calling Humans ‘Stupid,’ Using Slur",
+   "Meta’s AI chief called humans ‘stupid’ and predicted a post-AI society where humans don’t work",
+   "Meta AI Chief Alexandr Wang Reportedly Called Humans ‘Retards’—Said AI Will Replace Us"
+  ],
+  "group": "us",
+  "topic": "technology",
+  "headline": "Meta AI Chief Apologizes After Using Slur",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/chairs-empty-office-room-table-2181916/",
+  "postId": "1257260594136379_122132427915423318"
+ },
+ {
+  "time": "2026-12-30T19:33:19.065Z",
+  "url": "https://thehill.com/policy/healthcare/6308378-us-measles-cases-near-10000/",
+  "title": "Measles cases approaching 10,000 for 2026",
+  "related": [
+   "US sees nearly 10,000 measles cases in 2026, with reports in all but 5 states",
+   "US measles total nears 10,000 cases",
+   "US measles cases hit 35-year high, approaching 10,000, CDC reports",
+   "Measles surges toward 10,000 US cases",
+   "CDC begins work to regain control of measles as cases close in on 10,000, with new hotspots recorded"
+  ],
+  "group": "us",
+  "topic": "health",
+  "headline": "US measles cases approach 10,000 in 2026",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/coronavirus-virus-mask-corona-4914026/",
+  "postId": "1257260594136379_122132437005423318"
+ },
+ {
+  "time": "2026-12-30T21:36:31.628Z",
+  "url": "https://www.cbsnews.com/news/lindsay-clancy-trial-hearing-livestreaming/",
+  "title": "Lindsay Clancy jury will not be sequestered during retrial, judge rules",
+  "related": [
+   "WATCH: Lindsay Clancy returns to court as judge considers livestream ban for March retrial",
+   "Judge weighs motions about jurors and spectators ahead of Lindsay Clancy's retrial",
+   "Judge rejects jury sequestration, pink clothing ban for Lindsay Clancy's US murder retrial",
+   "Judge in Lindsay Clancy’s retrial says he won’t ban pink or sequester the jury"
+  ],
+  "group": "us",
+  "topic": null,
+  "headline": "Judge makes rulings ahead of Lindsay Clancy retrial",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/courtroom-court-courthouse-144091/",
+  "postId": "1257260594136379_122132445285423318"
+ },
+ {
+  "time": "2026-12-31T01:27:36.449Z",
+  "url": "https://abcnews.com/US/yosemite-close-storm-expected-drench-california/story?id=139254888",
+  "title": "Rose Parade postponed as California faces storms bringing life-threatening flooding",
+  "related": [
+   "Rose Parade postponed amid storm, new date to be confirmed",
+   "Powerful California storm forces unprecedented delay of New Year's Day Rose Parade",
+   "Powerful storm brings catastrophic floods & snow",
+   "California Storm Threatens Heavy Rain and Flooding Through New Year’s Day",
+   "Massive winter storm brings flood, blizzard conditions to California"
+  ],
+  "group": "us",
+  "topic": "weather",
+  "headline": "Rose Parade postponed due to severe California storm",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/pasadena-colorado-st-bridge-colors-1045262/",
+  "postId": "1257260594136379_122132461545423318"
+ },
+ {
+  "time": "2026-12-31T03:22:35.099Z",
+  "url": "https://www.cbsnews.com/news/social-security-2027-cola-payment-dates/",
+  "title": "When does the 2027 Social Security COLA start? See the dates.",
+  "related": [
+   "Social Security benefits will increase in 2027, but is it enough?",
+   "The 2027 Social Security COLA Is Coming This Week. Here’s Exactly When to Expect Your Bigger Check",
+   "The First 2027 Social Security COLA Payments Start This Week. Here's When To Expect Your Increase."
+  ],
+  "group": "extra",
+  "topic": "money",
+  "headline": "Social Security 3.6% COLA begins arriving for some",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/social-security-law-money-lifestyle-7217020/",
+  "postId": "1257260594136379_122132467893423318"
+ },
+ {
+  "time": "2026-12-31T05:18:13.113Z",
+  "url": "https://www.cbsnews.com/news/snap-settlement-snapchat-teen-safety-changes/",
+  "title": "Snap to pay up to $500 million, revamp Snapchat in major settlement",
+  "related": [
+   "Snap agrees to pay up to $500 million in settlement with state AGs over child social media use",
+   "Snap to pay up to $500 million, overhaul platform to settle US teen addiction claims",
+   "Snap Inc., owner of Snapchat, to pay up to $500 million to resolve states’ child safety claims"
+  ],
+  "group": "us",
+  "topic": null,
+  "headline": "Snap agrees to pay up to 500 million dollars to settle child safety claims",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/phone-display-apps-applications-292994/",
+  "postId": "1257260594136379_122132479617423318"
+ },
+ {
+  "time": "2026-12-31T07:13:29.029Z",
+  "url": "https://thehill.com/business/6309133-musk-says-spacex-anthropic-dispute-resolved-after-cut-off/",
+  "title": "Musk says SpaceX-Anthropic dispute resolved after cutoff",
+  "related": [
+   "Musk says he cut off Anthropic at SpaceX, Tesla over 'tainted data' dispute"
+  ],
+  "group": "us",
+  "topic": "technology",
+  "headline": "Musk says SpaceX-Anthropic dispute resolved",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/satellite-orbit-spacex-aeronautics-693204/",
+  "postId": "1257260594136379_122132487645423318"
+ },
+ {
+  "time": "2026-12-31T09:08:52.614Z",
+  "url": "https://thehill.com/homenews/administration/6309246-trump-weighing-iran-strikes/",
+  "title": "Trump weighing resumption of major military strikes on Iran: Report",
+  "related": [
+   "Oil prices jump on report Trump is weighing major new strikes on Iran, heads for biggest annual gain in 5 years",
+   "Trump meets with national security team to weigh fresh strikes on Iran",
+   "Oil prices up over 4% after report that US is weighing new Iran strikes",
+   "Oil rises as Trump considers new strikes on Iran",
+   "Trump Weighs New Round of Major Strikes Against Iran"
+  ],
+  "group": "us",
+  "topic": "conflict",
+  "headline": "President Trump considers new military strikes on Iran",
+  "ai": true,
+  "postId": "1257260594136379_122132498259423318"
+ },
+ {
+  "time": "2026-12-31T11:04:26.319Z",
+  "url": "https://www.cnbc.com/2026/12/31/pharma-2027-obesity-drugs-cancer.html",
+  "title": "Booming pharma stocks face a testing year of cheaper GLP-1s, cancer trials, and patent cliffs",
+  "related": [],
+  "group": "finance",
+  "topic": "health",
+  "headline": "Pharmaceutical stocks face challenges in 2027",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/laboratory-apparatus-equipment-217041/",
+  "postId": "1257260594136379_122132507271423318"
+ },
+ {
+  "time": "2026-12-31T12:59:37.768Z",
+  "url": "https://thehill.com/homenews/administration/6308812-newyear-tariffs-us-canada-trade-war/",
+  "title": "New US tariffs on Canadian autos, steel set to go into effect on New Year’s Day",
+  "related": [],
+  "group": "us",
+  "topic": "money",
+  "headline": "US Tariffs on Canadian Autos and Steel Take Effect Soon",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/truck-semi-transportation-3401529/",
+  "postId": "1257260594136379_122132522463423318"
+ },
+ {
+  "time": "2026-12-31T14:54:59.522Z",
+  "url": "https://www.cnbc.com/2026/12/31/copper-prices-trump-tariff.html",
+  "title": "Copper prices surge as Trump puts 15% tariff on refined product",
+  "related": [
+   "Trump shocks markets with new copper tariffs, causing prices to surge",
+   "What do Trump's new copper tariffs cover and who supplies the US?",
+   "Copper surges after Trump imposes new tariff",
+   "Copper prices are surging. Here are the winners and losers in Trump’s latest tariff action."
+  ],
+  "group": "finance",
+  "topic": "politics",
+  "headline": "Copper prices increase following new tariff announcement",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/brown-metal-plate-wall-metal-plates-1839685/",
+  "postId": "1257260594136379_122132534637423318"
+ },
+ {
+  "time": "2026-12-31T16:50:17.183Z",
+  "url": "https://thehill.com/policy/technology/6309710-microsoft-ai-chief-predicts-rogue-agents/",
+  "title": "Microsoft AI exec predicts 'serious loss of control' incident in 2027",
+  "related": [
+   "Microsoft AI chief predicts major rogue AI incident, medical breakthroughs in 2027"
+  ],
+  "group": "us",
+  "topic": "technology",
+  "headline": "Microsoft AI chief predicts rogue AI incident in 2027",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/building-glass-sky-blue-microsoft-1712699/",
+  "postId": "1257260594136379_122132543259423318"
+ },
+ {
+  "time": "2026-12-31T18:45:36.211Z",
+  "url": "https://www.pbs.org/newshour/economy/unemployment-benefit-applications-rise-slightly-but-stay-near-historic-lows",
+  "title": "Unemployment benefit applications rise slightly but stay near historic lows",
+  "related": [
+   "Unemployment benefit applications rise slightly, yet remain near historic lows"
+  ],
+  "group": "us",
+  "topic": "money",
+  "headline": "Unemployment benefit applications rise slightly in the US",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/buildings-skyscrapers-architecture-5901178/",
+  "postId": "1257260594136379_122132553993423318"
+ },
+ {
+  "time": "2026-12-31T21:52:27.307Z",
+  "url": "https://abcnews.com/Entertainment/wireStory/lana-del-rey-announces-new-albums-stove-youve-139287505",
+  "title": "Lana Del Rey announces two new albums, 'Stove' and 'You've Got a Friend'",
+  "related": [
+   "Lana Del Rey Announces Two Albums, ‘Stove’ and ‘You’ve Got a Friend,’ Both Due This Spring",
+   "Lana Del Rey Announces New Albums Stove and You’ve Got a Friend"
+  ],
+  "group": "extra",
+  "topic": "entertainment",
+  "headline": "Lana Del Rey announces two new albums",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/music-player-record-player-7792956/",
+  "postId": "1257260594136379_122132571651423318"
+ },
+ {
+  "time": "2027-01-01T02:27:10.899Z",
+  "url": "https://www.cbsnews.com/news/lee-zeldin-acting-us-ambassador-un-replacing-mike-waltz/",
+  "title": "EPA chief Lee Zeldin named acting U.S. ambassador to U.N.",
+  "related": [
+   "Trump names EPA chief Lee Zeldin as acting U.N. ambassador",
+   "Trump names Lee Zeldin as new UN ambassador",
+   "Lee Zeldin appointed acting US ambassador to the crisis-stricken UN",
+   "Trump Chooses E.P.A. Administrator Lee Zeldin as Acting Ambassador to the U.N."
+  ],
+  "group": "us",
+  "topic": null,
+  "headline": "President Trump names Lee Zeldin as acting UN ambassador",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/flag-heaven-city-new-york-3158666/",
+  "postId": "1257260594136379_122132594007423318"
+ },
+ {
+  "time": "2027-01-01T04:22:34.979Z",
+  "url": "https://thehill.com/policy/transportation/6311124-faa-signs-ai-startup-deal/",
+  "title": "FAA says it landed ownership stake with AI startup Air Space Intelligence",
+  "related": [
+   "FAA strikes deal for potential stake in AI firm Air Space Intelligence",
+   "FAA finalizes deal for potential stake in AI startup Air Space Intelligence",
+   "FAA strikes deal for ownership stake in air traffic AI company"
+  ],
+  "group": "us",
+  "topic": "technology",
+  "headline": "FAA signs deal with AI startup Air Space Intelligence",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/airport-radar-airport-radar-tower-6599449/",
+  "postId": "1257260594136379_122132601411423318"
+ },
+ {
+  "time": "2027-01-01T06:18:15.911Z",
+  "url": "https://www.cbsnews.com/news/new-years-eve-2027-world-celebrations-photos/",
+  "title": "New Year's celebrations ring in 2027 around the world. See the photos.",
+  "related": [
+   "PHOTOS: World greets 2027 with spectacular fireworks and celebrations",
+   "Watch New Year’s 2027 celebrations from around the world in 3 minutes"
+  ],
+  "group": "us",
+  "topic": null,
+  "headline": "Global Cities Celebrate the Arrival of 2027",
+  "ai": true,
+  "photo": "https://www.flickr.com/photos/22882274@N04/51761361194",
+  "postId": "1257260594136379_122132611941423318"
+ },
+ {
+  "time": "2027-01-01T08:13:30.952Z",
+  "url": "https://www.nbcnews.com/news/us-news/louie-perez-los-lobos-co-founder-dies-age-73-rcna617329",
+  "title": "Louie Pérez, Los Lobos co-founder, dies at age 73",
+  "related": [
+   "Los Lobos Co-Founder Louis Pérez Dies at 73",
+   "Louie Pérez, Co-Founder of Los Lobos, Dies at 73"
+  ],
+  "group": "us",
+  "topic": null,
+  "headline": "Los Lobos co-founder Louie Perez dies at 73",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/guitar-musical-instrument-2276181/",
+  "postId": "1257260594136379_122132622417423318"
+ },
+ {
+  "time": "2027-01-01T10:09:12.516Z",
+  "url": "https://www.npr.org/2027/01/01/nx-s1-6097410/federal-planning-panel-approves-trumps-d-c-golf-course-plans",
+  "title": "Federal planning panel approves Trump's D.C. golf course plans",
+  "related": [
+   "Planning commission approves Trump's D.C. golf course overhaul",
+   "DC planning commission advances Trump's plans for East Potomac Park golf course, Lincoln Memorial",
+   "Planning commission approves Trump's DC golf course project despite public opposition",
+   "Planning Board Approves Trump Golf Course and Advances Other Prized Projects",
+   "Trump’s East Potomac golf course plan clears federal planning commission"
+  ],
+  "group": "extra",
+  "topic": "politics",
+  "headline": "Federal panel approves Trump's D.C. golf course plan",
+  "ai": true,
+  "postId": "1257260594136379_122132631111423318"
+ },
+ {
+  "time": "2027-01-01T12:03:58.429Z",
+  "url": "https://abcnews.com/US/wireStory/new-year-starts-california-drenching-rains-blizzard-conditions-139296188",
+  "title": "New Year starts in California with more drenching rains and blizzard conditions in the mountains",
+  "related": [
+   "Massive winter storm drenches Southern California while blizzard conditions hit the mountains",
+   "Massive winter storm drenches Southern California, and blizzard conditions hit the mountains",
+   "Tornado, floods lash Southern California as blizzard conditions paralyse mountain regions"
+  ],
+  "group": "extra",
+  "topic": "weather",
+  "headline": "Winter storm hits California with heavy rain and mountain blizzards",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/adult-blur-bokeh-city-evening-1867665/",
+  "postId": "1257260594136379_122132640231423318"
+ },
+ {
+  "time": "2027-01-01T13:59:12.888Z",
+  "url": "https://www.axios.com/2027/01/01/medicaid-work-rules-illness-stress-test",
+  "title": "Sick people face stress test from Medicaid work rules",
+  "related": [],
+  "group": "us",
+  "topic": "health",
+  "headline": "Medicaid work requirements take effect amid concerns for sick patients",
+  "ai": true,
+  "photo": "https://www.flickr.com/photos/7633518@N08/52315710570",
+  "postId": "1257260594136379_122132650761423318"
+ },
+ {
+  "time": "2027-01-01T15:54:26.089Z",
+  "url": "https://thehill.com/policy/technology/6309650-ai-moments-defined-2026/",
+  "title": "5 moments that defined Washington's relationship with AI in 2026",
+  "related": [],
+  "group": "us",
+  "topic": "technology",
+  "headline": "Artificial intelligence defined Washington policy debates in 2026",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/us-capitol-washington-dc-government-1273914/",
+  "postId": "1257260594136379_122132661411423318"
+ },
+ {
+  "time": "2027-01-01T17:49:45.354Z",
+  "url": "https://thehill.com/homenews/state-watch/6311735-newsom-commutes-death-sentences/",
+  "title": "Newsom to commute 167 death sentences after California Supreme Court rejects clemency request",
+  "related": [
+   "California high court rejects governor's request to commute hundreds of death row sentences",
+   "California high court rejects Newsom's request on death row commutations",
+   "California Supreme Court rejects Newsom’s request to commute all death sentences",
+   "California Court Rejects Newsom Bid to Commute All Death Sentences",
+   "California high court rejects governor's request to commute hundreds of death row sentences"
+  ],
+  "group": "us",
+  "topic": "politics",
+  "headline": "California Supreme Court Rejects Newsom Death Row Commutation Bid",
+  "ai": true,
+  "postId": "1257260594136379_122132670405423318"
+ },
+ {
+  "time": "2027-01-01T19:45:03.192Z",
+  "url": "https://www.cbsnews.com/news/intelligence-officials-declassify-cuba-drone-program-details-congress/",
+  "title": "U.S. intel officials reveal details about Cuba drone program",
+  "related": [
+   "Intel agencies brief Congress on Cuba drone program but didn't assess imminent threat before strike",
+   "Cuba started drone development as early as 2022, intel officials tell lawmakers",
+   "Intel agencies brief Congress on Cuba drone program but didn't assess imminent threat before strike"
+  ],
+  "group": "extra",
+  "topic": null,
+  "headline": "U.S. intelligence officials brief Congress on Cuba drone program",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/us-capitol-government-washington-dc-477987/",
+  "postId": "1257260594136379_122132680389423318"
+ },
+ {
+  "time": "2027-01-02T03:26:38.630Z",
+  "url": "https://abcnews.com/US/wireStory/wisconsin-governor-commutes-life-prison-sentence-making-murderer-139300508",
+  "title": "Wisconsin governor commutes life prison sentence of ‘Making a Murderer’ subject Brendan Dassey",
+  "related": [
+   "Wisconsin governor shortens prison sentence of 'Making a Murderer' subject Brendan Dassey",
+   "\"Making a Murderer\" subject gets life sentence commuted",
+   "‘Making a Murderer’ subject Brendan Dassey’s life sentence commuted by Wisconsin governor"
+  ],
+  "group": "extra",
+  "topic": "crime",
+  "headline": "Wisconsin governor commutes Brendan Dassey life sentence",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/madison-wisconsin-state-capitol-1845244/",
+  "postId": "1257260594136379_122132707101423318"
+ },
+ {
+  "time": "2027-01-02T13:03:35.263Z",
+  "url": "https://www.cnbc.com/2027/01/02/oil-prices-could-top-100-analysts-say-amid-new-us-strikes-on-iran.html",
+  "title": "Oil prices could top $100 again, analysts say, amid fresh U.S. strikes on Iran",
+  "related": [
+   "Oil prices set to rise on renewed Iran strikes, analysts say"
+  ],
+  "group": "finance",
+  "topic": "conflict",
+  "headline": "Oil prices rise amid reports of potential U.S. strikes on Iran",
+  "ai": true,
+  "photo": "https://pixabay.com/photos/port-arthur-texas-night-evening-1584098/",
+  "postId": "1257260594136379_122132755329423318"
+ }
+]

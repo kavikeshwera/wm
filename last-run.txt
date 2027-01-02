@@ -1,0 +1,32 @@
+2027-01-02T15:13:39.846Z
+
+[news] PREVIEW: nothing will be sent to Facebook
+Trending searches: vice president of the united states, october 7th attack, christian laettner, levante vs valencia, janeese lewis george, marco rubio, jd vance, star trek actress eve brenner, sunderland vs hull, nottm forest vs fulham
+Feeds: 51/56 read, 2243 items.
+Skipped feeds: Yahoo Finance (HTTP 404); US Recalls (HTTP 429); Google US (HTTP 429); Google Health (HTTP 429); Google Science (HTTP 429)
+Eligible stories: 47
+  1. [14 weather TOP 7] Storm system brings flooding, tornadoes to Southern California (PBS NewsHour)
+  2. [5 conflict TOP 1] Trump threatens Iran obliteration as war reignites (Axios)
+  3. [4 crime TOP 6] Wisconsin governor commutes life prison sentence of ‘Making a Murderer’ subject Brendan Dassey (ABC US)
+  4. [2 weather TOP 7] New Year's storm batters California with more drenching rains and a blizzard in the mountains (NPR News)
+  5. [2 politics TOP 3] Read: White House declassifies intelligence documents on Iran (The Hill)
+  6. [1 technology TOP 16] Tesla reports deliveries of 511,000 for fourth quarter and 1.84 million for 2026 (CNBC)
+  7. [2 crime TOP 11] Death toll in Kashmir avalanche rises to 72; second avalanche kills 13 (CBS World)
+  8. [1 TOP 14] Britain enacts groundbreaking law to create a smoke-free generation (PBS NewsHour)
+  9. [2] Kalshi promo code CBSSPORTS55: Claim $55 bonus for Texas-Wake Forest, Commanders-Jaguars, Chiefs-Chargers (CBS Sports)
+  10. [3] JetBlue plane makes emergency landing at FLL after hydraulic issue (CBS News)
+  11. [2 health] The FDA says estrogen patches are available. Women hunting for them beg to differ (NPR News)
+  12. [1 sports] Week 17 NFL betting promos: Get almost $4,000 in bonuses from betting apps, sportsbooks for Saturday, Jan. 2 (CBS Sports)
+  13. [1] U.S. releases reports on Iran's "efforts to target US officials" (CBS News)
+  14. [1 sports] Week 17 NFL odds, lines, totals, spreads for every game, including Commanders-Jaguars, Chiefs-Chargers (CBS Sports)
+  15. [1 sports] NFL Week 17 last-minute picks: Bears win NFC North title, Titans upset Steelers (CBS Sports)
+  16. [1 sports] Don Garber leaves MLS with strong base for future growth (CBS Sports)
+  17. [1 sports] NFL DFS, Jaguars-Commanders, Chiefs-Chargers: Daily Fantasy picks, lineups, advice for Week 17 Saturday (CBS Sports)
+  18. [3] Los Lobos co-founder Louie Pérez dies at 73 after a stroke (PBS NewsHour)
+  19. [1] Pregnant mom's third-trimester stroke reveals rare brain condition (CBS News)
+  20. [1 sports] Broncos vs. Patriots picks, player props: Brinson's NFL Week 17 best bets for Sunday Night Football (CBS Sports)
+Archive searches: Rose Bowl | Los Angeles | Santa Barbara
+Photo: none of 12. None of the photos show the specific subject, location, or a relevant matching event for the winter storm, flooding, and tornadoes in Southern California. Photo 12 shows a flood in Vietnam, and the other photos are unrelated food, nature, or landmark shots from California or elsewhere.
+Draft rejected (gemini-3.5-flash-lite): it copies "struck iran in a missile aerial and drone attack" from a report
+Photo of Donald Trump: Portrait of Donald Trump from Wikipedia (File:Official Presidential Portrait of President Donald J. Trump (2025).jpg) (Public domain) of 2
+Preview saved: US and Israel launch fresh military strikes on Iran
